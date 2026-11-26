@@ -1758,19 +1758,23 @@ someone pinned on Android stays on the home screen after `remove()`.
 
 ## 5. Test it
 
-Fake the queue a shortcut would leave, then run it as the first screen of a
-launch would. See [Test screens](test-screens.md) for the harness.
+Open the screen with an empty queue, then fake the queue a shortcut would
+leave and run it as the first screen of a launch would. Fill the queue after
+`Native::visit()`: NativePHP releases after 4.8 mount the screen there, which
+takes the queue. See [Test screens](test-screens.md) for the harness.
 
 ```php
 use Carbon\CarbonImmutable;
 use FirstlightUI\AppShortcuts\Facades\AppShortcuts;
 use Native\Mobile\Testing\Native;
 
-$bridge = Native::fakeBridge()->respondTo('AppShortcuts.TakeQueued', ['invocations' => [
-    ['id' => 'inv-1', 'shortcut' => 'quick-post', 'at' => CarbonImmutable::parse('2026-11-13 22:05:00 UTC')->getTimestampMs()],
-]]);
+$bridge = Native::fakeBridge()->respondTo('AppShortcuts.TakeQueued', ['invocations' => []]);
 
 $screen = Native::visit('/shortcuts')->assertSee('0 quick posts so far');
+
+$bridge->respondTo('AppShortcuts.TakeQueued', ['invocations' => [
+    ['id' => 'inv-1', 'shortcut' => 'quick-post', 'at' => CarbonImmutable::parse('2026-11-13 22:05:00 UTC')->getTimestampMs()],
+]]);
 
 expect(AppShortcuts::runQueuedActions())->toBe(1);
 
