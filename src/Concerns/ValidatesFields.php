@@ -92,21 +92,47 @@ trait ValidatesFields
         return $this->getErrorBag()->has($field);
     }
 
-    /** Keep upstream's exception bookkeeping while recording accessibility alerts. */
-    public function __invokeInteraction(string $method, array $parameters): mixed
+    /**
+     * Keep upstream's exception bookkeeping while recording accessibility alerts.
+     * The variadic carries the ActionSource that NativePHP after 4.8 passes.
+     */
+    public function __invokeInteraction(string $method, array $parameters, mixed ...$source): mixed
     {
         // The test harness's call() enters here without dispatchUiEvent().
         $haptics = $this->interactionHaptics();
         $haptics?->beginInteraction();
 
         try {
-            return parent::__invokeInteraction($method, $parameters);
+            return parent::__invokeInteraction($method, $parameters, ...$source);
         } catch (ValidationException $exception) {
             $this->storeValidationException($exception);
 
             return null;
         } finally {
             $haptics?->endInteraction();
+        }
+    }
+
+    /**
+     * @internal NativePHP after 4.8 runs every handler (taps, syncs, listeners,
+     *           polls, system back) through this seam and keeps its
+     *           ValidationException here, before __invokeInteraction() sees it.
+     *           Mirrors upstream ValidatesInput while recording alert keys.
+     *           NativePHP 4.8 never calls it.
+     */
+    public function __runHandler(\Closure $handler): mixed
+    {
+        try {
+            return $handler();
+        } catch (ValidationException $exception) {
+            // A trait-less parent's listener that a child's emit() ran: leave it to the overlay.
+            if (static::validationLeftUnkept($exception)) {
+                throw $exception;
+            }
+
+            $this->storeValidationException($exception);
+
+            return null;
         }
     }
 
@@ -128,7 +154,7 @@ trait ValidatesFields
             try {
                 parent::dispatchUiEvent($event);
             } catch (ValidationException $exception) {
-                // Deferred listeners and drag-end callbacks bypass __invokeInteraction().
+                // On NativePHP 4.8, deferred listeners and drag-end callbacks bypass __invokeInteraction().
                 $this->storeValidationException($exception);
             } finally {
                 $failed = $this->failedValidationKeys;

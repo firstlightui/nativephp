@@ -358,7 +358,8 @@ it('precompiles the exact self closing public tag and immediate native model pol
     );
 
     expect($compiled)->toContain('<x-native-firstlight-stepper')
-        ->toContain(':value="data_get(get_defined_vars(), \'quantity\')"')
+        // NativePHP 4.8 reads data_get(get_defined_vars(), ...); later versions read the variable.
+        ->toMatch('/:value="(\$quantity|data_get\(get_defined_vars\(\), \'quantity\'\))"/')
         ->toContain('_change="__syncProperty(\'quantity\')"')
         ->toContain('sync-mode="live"')
         ->not->toContain('<firstlight:stepper');
