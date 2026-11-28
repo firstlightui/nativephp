@@ -43,6 +43,7 @@ recipes run inside.
 - [Scan documents and read their text](how-to/scan-documents.md) — Scan paper documents with the system scanner and read their text on the device with Local OCR.
 - [Generate text on the device](how-to/generate-text-on-device.md) — Stream answers from the phone's own language model with Local AI, and fall back where it can't run.
 - [Let people customise their tabs](how-to/let-people-customise-tabs.md) — Let people rearrange the tab bar with a More screen and a drag-and-drop editor, within the tabs, locks and limits you declare.
+- [Add chat to your app](how-to/add-chat.md) — Coming soon. Native one-to-one and group chat with an offline outbox, receipts, typing, photos and files, on your own Laravel backend.
 
 ## Get started
 
