@@ -42,7 +42,7 @@ These hold in every step.
   php artisan boost:install
   ```
 
-  The generated tests are Pest tests, so the app needs Pest. NativePHP loads `routes/mobile.php` itself. Don't start from `nativephp/mobile-starter`: it requires NativePHP Mobile 3, and Firstlight needs Mobile 4.8.
+  The generated tests are Pest tests, so the app needs Pest. NativePHP loads `routes/mobile.php` itself. Don't start from `nativephp/mobile-starter`: it requires NativePHP Mobile 3, and Firstlight needs Mobile 4.9.
 - **Existing app:** confirm `nativephp/mobile`, `nativephp/mobile-ui` and `firstlightui/nativephp` are required and registered (`php artisan native:plugin:list`), PHP is `^8.4`, and targets are iOS 18.2+ and Android API 29+ (https://firstlightui.dev/docs/reference/compatibility). Note what is already set (app ID, theme, layout, screens). Keep it unless the developer asks you to change it, and say so in the proposal.
 - Native screens are registered in whichever routes file the app already uses for `Route::native()`; in a new app that is `routes/mobile.php`.
 

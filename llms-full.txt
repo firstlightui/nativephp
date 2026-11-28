@@ -1760,8 +1760,8 @@ someone pinned on Android stays on the home screen after `remove()`.
 
 Open the screen with an empty queue, then fake the queue a shortcut would
 leave and run it as the first screen of a launch would. Fill the queue after
-`Native::visit()`: NativePHP releases after 4.8 mount the screen there, which
-takes the queue. See [Test screens](test-screens.md) for the harness.
+`Native::visit()`: NativePHP mounts the screen there, which takes the queue.
+See [Test screens](test-screens.md) for the harness.
 
 ```php
 use Carbon\CarbonImmutable;
@@ -2539,7 +2539,7 @@ Jetpack Compose controls.
 
 Start with a NativePHP Mobile 4 application that meets the [current compatibility requirements](../reference/compatibility.md).
 
-Use NativePHP Mobile `^4.8.0` and Mobile UI `^0.10.0`, with iOS 18.2+ or
+Use NativePHP Mobile `^4.9.0` and Mobile UI `^0.11.0`, with iOS 18.2+ or
 Android API 29+. Build iOS apps with Xcode 16.4 to 27.3. Firstlight screens must
 extend `FirstlightUI\NativeComponent` for the
 [response-revision contract](../reference/compatibility.md#runtime-response-contract).
@@ -6041,7 +6041,7 @@ Both platforms own one visible item and the same FIFO/event contract. Native exp
 
 ## Compatibility
 
-Transient Feedback supports the package versions and platform floors in the current [compatibility reference](../reference/compatibility.md): PHP 8.4, NativePHP Mobile 4.8, NativePHP Mobile UI 0.10, iOS 18.2 or later, and Android API 29 or later. Both Firstlight native hosts must be compiled into the application.
+Transient Feedback supports the package versions and platform floors in the current [compatibility reference](../reference/compatibility.md): PHP 8.4, NativePHP Mobile 4.9, NativePHP Mobile UI 0.11, iOS 18.2 or later, and Android API 29 or later. Both Firstlight native hosts must be compiled into the application.
 
 ## Screenshots
 
@@ -10242,8 +10242,8 @@ This documentation covers Firstlight **1.1.1**, the current stable release.
 | Dependency or platform | Current requirement |
 | --- | --- |
 | PHP | `^8.4` |
-| NativePHP Mobile | `^4.8.0` |
-| NativePHP Mobile UI | `^0.10.0` |
+| NativePHP Mobile | `^4.9.0` |
+| NativePHP Mobile UI | `^0.11.0` |
 | iOS application target | iOS 18.2 or later |
 | Android application target | API 29 or later |
 | Firstlight Swift package | iOS 18.2 or later |
@@ -10269,7 +10269,7 @@ After changing NativePHP versions, run `composer update` and `php artisan native
 
 Mobile 4.7 supplies the validation and Android focused-input flush seams
 Firstlight uses, and compiles Media's `@clear` from the manifest's
-`element_events`. Mobile UI 0.10 requires Mobile 4.8. `ValidatesFields` extends
+`element_events`. Mobile UI 0.11 requires Mobile 4.9. `ValidatesFields` extends
 upstream `ValidatesInput`, and native and Firstlight fields share the current
 `FieldErrors` bag. Existing Firstlight screen code does not need a trait swap.
 

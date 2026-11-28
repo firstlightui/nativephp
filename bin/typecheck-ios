@@ -26,7 +26,8 @@ fi
 
 failed=()
 for developer_dir in "${developer_dirs[@]}"; do
-    version="$(DEVELOPER_DIR="$developer_dir" xcodebuild -version | head -1)"
+    # sed reads all of xcodebuild's output; head would close the pipe and pipefail would stop the script.
+    version="$(DEVELOPER_DIR="$developer_dir" xcodebuild -version | sed -n 1p)"
     sdk="$(DEVELOPER_DIR="$developer_dir" xcrun --sdk iphonesimulator --show-sdk-version)"
     if DEVELOPER_DIR="$developer_dir" xcrun --sdk iphonesimulator swiftc -typecheck \
         -swift-version 5 \

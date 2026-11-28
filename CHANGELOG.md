@@ -18,11 +18,11 @@ Landscape and iPad support, from a landscape pass on iPhone, iPad Air and Pixel 
 
 ### Changed
 
+- Requires NativePHP Mobile 4.9 and Mobile UI 0.11. Run `composer update` and `php artisan native:install --force` after upgrading. NativePHP 4.9 passes each action's source ([mobile-air#681](https://github.com/NativePHP/mobile-air/pull/681)) and runs every handler through one seam, where Firstlight now records validation alerts, including for a hand-thrown `ValidationException`.
 - `firstlight-init` starts a new app from `laravel/laravel` with Pest, not from `nativephp/mobile-starter`, whose current release requires NativePHP Mobile 3.
 
 ### Fixed
 
-- Works with NativePHP Mobile's next release as well as 4.8. Screens no longer fail to load with "Declaration of FirstlightUI\NativeComponent::__invokeInteraction() must be compatible" once NativePHP passes each action's source ([mobile-air#681](https://github.com/NativePHP/mobile-air/pull/681)), and validation alerts still announce messages from a hand-thrown `ValidationException` now that NativePHP keeps it in a new per-handler seam.
 - Date Picker: the calendar starts weeks on the device's first weekday, such as Monday in Australia. On iOS it always started on Sunday; on Android it now also follows the device's first-day-of-week setting with any `locale`, and its weekday names follow `locale`.
 - Date Picker and Time Picker:
   - On iPad, the popover shows Cancel and Confirm in both orientations, including for fields near the top of the screen.

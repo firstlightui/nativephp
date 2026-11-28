@@ -47,8 +47,8 @@ Each recipe is a complete screen. Each one runs unchanged in the [showcase app](
 | Dependency | Requirement |
 | --- | --- |
 | PHP | `^8.4` |
-| NativePHP Mobile | `^4.8.0` |
-| NativePHP Mobile UI | `^0.10.0` |
+| NativePHP Mobile | `^4.9.0` |
+| NativePHP Mobile UI | `^0.11.0` |
 | iOS / Android targets | iOS 18.2+ / API 29+ |
 | Xcode | 16.4 to 27.3 |
 

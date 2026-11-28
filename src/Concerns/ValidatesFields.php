@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Illuminate\View\View;
 use Native\Mobile\Edge\Concerns\ValidatesInput;
+use Native\Mobile\Edge\Enums\ActionSource;
 use Native\Mobile\Edge\Element;
 use Throwable;
 
@@ -92,33 +93,24 @@ trait ValidatesFields
         return $this->getErrorBag()->has($field);
     }
 
-    /**
-     * Keep upstream's exception bookkeeping while recording accessibility alerts.
-     * The variadic carries the ActionSource that NativePHP after 4.8 passes.
-     */
-    public function __invokeInteraction(string $method, array $parameters, mixed ...$source): mixed
+    /** Collapse the outcome haptics of a call that skips dispatchUiEvent(), such as the test harness's call(). */
+    public function __invokeInteraction(string $method, array $parameters, ActionSource $source = ActionSource::Interaction): mixed
     {
-        // The test harness's call() enters here without dispatchUiEvent().
         $haptics = $this->interactionHaptics();
         $haptics?->beginInteraction();
 
         try {
-            return parent::__invokeInteraction($method, $parameters, ...$source);
-        } catch (ValidationException $exception) {
-            $this->storeValidationException($exception);
-
-            return null;
+            return parent::__invokeInteraction($method, $parameters, $source);
         } finally {
             $haptics?->endInteraction();
         }
     }
 
     /**
-     * @internal NativePHP after 4.8 runs every handler (taps, syncs, listeners,
-     *           polls, system back) through this seam and keeps its
-     *           ValidationException here, before __invokeInteraction() sees it.
-     *           Mirrors upstream ValidatesInput while recording alert keys.
-     *           NativePHP 4.8 never calls it.
+     * @internal NativePHP runs every handler (taps, syncs, listeners, polls,
+     *           system back) through this seam and keeps its
+     *           ValidationException here. Mirrors upstream ValidatesInput
+     *           while recording alert keys.
      */
     public function __runHandler(\Closure $handler): mixed
     {
@@ -153,9 +145,6 @@ trait ValidatesFields
         try {
             try {
                 parent::dispatchUiEvent($event);
-            } catch (ValidationException $exception) {
-                // On NativePHP 4.8, deferred listeners and drag-end callbacks bypass __invokeInteraction().
-                $this->storeValidationException($exception);
             } finally {
                 $failed = $this->failedValidationKeys;
                 $this->failedValidationKeys = $outer;

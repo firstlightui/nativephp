@@ -267,8 +267,7 @@ it('precompiles the exact self closing public tag and native model policy', func
     );
 
     expect($compiled)->toContain('<x-native-firstlight-slider')
-        // NativePHP 4.8 reads data_get(get_defined_vars(), ...); later versions read the variable.
-        ->toMatch('/:value="(\$dose|data_get\(get_defined_vars\(\), \'dose\'\))"/')
+        ->toContain(':value="$dose"')
         ->toContain('_change="__syncProperty(\'dose\')"')
         ->toContain('sync-mode="blur"')
         ->not->toContain('<firstlight:slider');

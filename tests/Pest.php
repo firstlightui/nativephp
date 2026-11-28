@@ -4,6 +4,11 @@ use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Facade;
 use Native\Mobile\Testing\FakeBridge;
 
+// NativePHP's events use laravel/framework's Dispatchable, which this
+// package's illuminate/* dev dependencies don't include. Apps have it, and
+// every screen visit dispatches ScreenMounted.
+require_once __DIR__.'/fixtures/dispatchable.php';
+
 // NativePHP core resolves the platform through the System facade, so give
 // tests a container to resolve facades from. Tests that boot their own
 // container restore this one afterwards.

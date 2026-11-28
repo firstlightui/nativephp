@@ -221,8 +221,8 @@ someone pinned on Android stays on the home screen after `remove()`.
 
 Open the screen with an empty queue, then fake the queue a shortcut would
 leave and run it as the first screen of a launch would. Fill the queue after
-`Native::visit()`: NativePHP releases after 4.8 mount the screen there, which
-takes the queue. See [Test screens](test-screens.md) for the harness.
+`Native::visit()`: NativePHP mounts the screen there, which takes the queue.
+See [Test screens](test-screens.md) for the harness.
 
 ```php
 use Carbon\CarbonImmutable;
