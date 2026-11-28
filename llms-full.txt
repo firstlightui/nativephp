@@ -2369,19 +2369,11 @@ exercises it.
 
 The recipe uses
 [`firstlightui/custom-tabs`](https://github.com/firstlightui/custom-tabs),
-free and MIT licensed. It is not released yet: it is planned alongside
-Firstlight 1.2 and needs Firstlight's [Reorder List](../components/reorder-list.md),
-which is on Firstlight's `main` branch. Until then, install both from `main`:
-
-```json
-// composer.json
-"repositories": [
-    { "type": "vcs", "url": "https://github.com/firstlightui/custom-tabs" }
-],
-```
+free and MIT licensed. It needs Firstlight 1.2 or later for the
+[Reorder List](../components/reorder-list.md).
 
 ```bash
-composer require firstlightui/nativephp:dev-main firstlightui/custom-tabs:dev-main
+composer require firstlightui/custom-tabs:^1.0
 ```
 
 Custom Tabs is PHP only, so it needs no `native:plugin:register` and no
@@ -2546,10 +2538,10 @@ extend `FirstlightUI\NativeComponent` for the
 
 ## Install and register the plugin
 
-Install Firstlight 1.1.1, the current stable release, as a normal Composer dependency:
+Install Firstlight 1.2.0, the current stable release, as a normal Composer dependency:
 
 ```bash
-composer require "firstlightui/nativephp:^1.1.1"
+composer require "firstlightui/nativephp:^1.2.0"
 ```
 
 Laravel discovers `FirstlightUI\FirstlightServiceProvider` from the package metadata. Register the native plugin explicitly so NativePHP adds the renderers declared in `nativephp.json` to the application:
@@ -10237,7 +10229,7 @@ The command is registered only when the application runs in the console.
 
 # Compatibility
 
-This documentation covers Firstlight **1.1.1**, the current stable release.
+This documentation covers Firstlight **1.2.0**, the current stable release.
 
 | Dependency or platform | Current requirement |
 | --- | --- |

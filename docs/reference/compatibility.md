@@ -17,7 +17,7 @@ sources:
 
 # Compatibility
 
-This documentation covers Firstlight **1.1.1**, the current stable release.
+This documentation covers Firstlight **1.2.0**, the current stable release.
 
 | Dependency or platform | Current requirement |
 | --- | --- |

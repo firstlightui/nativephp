@@ -87,7 +87,7 @@
             "name": "Custom Tabs",
             "source": "firstlight",
             "pricing": "free",
-            "status": "preview",
+            "status": "available",
             "purpose": "Lets people choose and reorder the app's tabs within the tabs, locks and limits the app declares, with a More screen and a drag-and-drop editor.",
             "use_cases": ["let users reorder or pick tabs", "more than five top-level areas", "a More tab", "personalised navigation"],
             "ios": {"min": "18.2", "does": "The system tab bar, with an edit-mode SwiftUI list for the editor."},

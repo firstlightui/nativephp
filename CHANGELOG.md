@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 1.2.0 - 2026-11-28
 
 Landscape and iPad support, from a landscape pass on iPhone, iPad Air and Pixel 9 Pro, the Reorder List, and a starter that builds a new app from a description.
 

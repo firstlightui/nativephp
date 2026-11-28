@@ -27,19 +27,11 @@ exercises it.
 
 The recipe uses
 [`firstlightui/custom-tabs`](https://github.com/firstlightui/custom-tabs),
-free and MIT licensed. It is not released yet: it is planned alongside
-Firstlight 1.2 and needs Firstlight's [Reorder List](../components/reorder-list.md),
-which is on Firstlight's `main` branch. Until then, install both from `main`:
-
-```json
-// composer.json
-"repositories": [
-    { "type": "vcs", "url": "https://github.com/firstlightui/custom-tabs" }
-],
-```
+free and MIT licensed. It needs Firstlight 1.2 or later for the
+[Reorder List](../components/reorder-list.md).
 
 ```bash
-composer require firstlightui/nativephp:dev-main firstlightui/custom-tabs:dev-main
+composer require firstlightui/custom-tabs:^1.0
 ```
 
 Custom Tabs is PHP only, so it needs no `native:plugin:register` and no
