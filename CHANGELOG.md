@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.3.0-beta3 - 2026-11-29
+
+### Changed
+
+- The starter plugin index lists App Shortcuts 1.0 as available, and [Add Siri and app icon shortcuts](https://firstlightui.dev/docs/how-to/add-app-shortcuts) installs `firstlightui/app-shortcuts:^1.0` instead of the alpha.
+
 ## 1.3.0-beta2 - 2026-11-28
 
 ### Fixed
