@@ -220,8 +220,10 @@ class ChatRendererStateTest {
         assertFalse(state.scrollsToLatest(ChatArrivals(incoming = 2, outgoing = 0), atBottom = false))
         assertEquals(3, state.unseenCount)
 
+        // Reaching the bottom keeps following, so a reply landing as layout settles just short of it is followed.
+        assertTrue(state.scrollsToLatest(ChatArrivals(incoming = 0, outgoing = 1), atBottom = false))
         state.cameToBottom()
-        state.readerScrolled()
+        assertTrue(state.scrollsToLatest(ChatArrivals(incoming = 1, outgoing = 0), atBottom = false))
         assertEquals(0, state.unseenCount)
     }
 

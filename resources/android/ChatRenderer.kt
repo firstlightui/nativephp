@@ -358,8 +358,8 @@ class ChatRendererState(node: NativeUINode) {
         private set
 
     /**
-     * True from a scroll to the newest message until it lands or the reader scrolls, so a reply
-     * that arrives while that scroll is still animating keeps following instead of counting as unseen.
+     * True from a scroll to the newest message until the reader drags away, so a reply that lands
+     * while that scroll animates, or while layout settles just short of the bottom, is still followed.
      */
     private var followingLatest = false
 
@@ -432,7 +432,6 @@ class ChatRendererState(node: NativeUINode) {
 
     fun cameToBottom() {
         unseenCount = 0
-        followingLatest = false
         followedIncoming = 0
     }
 
@@ -558,7 +557,10 @@ object ChatRenderer {
         LaunchedEffect(state.configuration.scrollTo) {
             val target = state.configuration.scrollTo.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
             val index = state.rows.asReversed().indexOfFirst { it.key == "m:$target" }
-            if (index >= 0) listState.animateScrollToItem(index)
+            if (index >= 0) {
+                state.readerScrolled()
+                listState.animateScrollToItem(index)
+            }
         }
 
         LaunchedEffect(listState) {

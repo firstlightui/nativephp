@@ -307,8 +307,8 @@ struct ChatRendererState {
     private(set) var rows: [ChatRow]
     /// Incoming messages that arrived while the reader was scrolled up.
     private(set) var unseenCount = 0
-    /// True from a scroll to the newest message until it lands or the reader scrolls, so a reply
-    /// that arrives while that scroll is still animating keeps following instead of counting as unseen.
+    /// True from a scroll to the newest message until the reader drags away, so a reply that lands
+    /// while that scroll animates, or while layout settles just short of the bottom, is still followed.
     private var followingLatest = false
     /// Incoming messages followed since that scroll began, counted as unseen if the reader drags away first.
     private var followedIncoming = 0
@@ -374,7 +374,6 @@ struct ChatRendererState {
 
     mutating func cameToBottom() {
         unseenCount = 0
-        followingLatest = false
         followedIncoming = 0
     }
 
@@ -518,6 +517,7 @@ struct ChatRenderer: View {
         }
         .onChange(of: state.configuration.scrollTo, initial: true) { _, target in
             guard !target.isEmpty else { return }
+            state.readerScrolled()
             withAnimation { position.scrollTo(id: "m:\(target)", anchor: .center) }
         }
         .onChange(of: scenePhase) { _, _ in reportVisibility() }

@@ -7,7 +7,8 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Chat Composer keeps the keyboard after Send on iOS, so the next message can be typed straight away.
-- Chat follows a reply that arrives while it is still scrolling to your own message, instead of showing "New messages". On Android it also stays at the bottom when the typing row appears.
+- Chat opens with its newest message in view on iOS, instead of a few messages short once photos or long messages make the transcript taller than the screen.
+- Chat keeps following after you send until you drag the transcript, so a reply that arrives while it scrolls to your message, or as the keyboard and "Read by" line settle, is shown instead of counted under "New messages". On Android it also stays at the bottom when the typing row appears.
 - Chat shows day separators and times in the phone's timezone. Laravel apps usually run in UTC, which put every time off the phone's clock. The new `timezone` attribute sets another zone.
 - The iOS photo viewer marks itself modal, so VoiceOver stays out of the conversation behind it.
 

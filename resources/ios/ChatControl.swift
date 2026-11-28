@@ -24,6 +24,9 @@ struct FirstlightChatControl: View {
     @Binding var openFile: URL?
 
     @State private var viewer: ChatImageViewerItem?
+    /// Until the reader scrolls or a message arrives, the transcript keeps its newest message in view
+    /// while the lazy stack replaces its estimated row heights with measured ones.
+    @State private var holdsBottom = true
 
     private var configuration: ChatRendererConfiguration { state.configuration }
 
@@ -52,9 +55,16 @@ struct FirstlightChatControl: View {
         } action: { _, atBottom in
             onAtBottomChange(atBottom)
         }
-        .onScrollPhaseChange { _, phase in
-            if phase == .interacting { onReaderScrolled() }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
+            if holdsBottom, configuration.scrollTo.isEmpty { position.scrollTo(edge: .bottom) }
         }
+        .onScrollPhaseChange { _, phase in
+            guard phase == .interacting else { return }
+            holdsBottom = false
+            onReaderScrolled()
+        }
+        .onChange(of: configuration.messages.last?.id) { holdsBottom = false }
+        .onChange(of: configuration.scrollTo) { holdsBottom = false }
         .overlay(alignment: .bottom) {
             if state.unseenCount > 0 { newMessagesPill }
         }
