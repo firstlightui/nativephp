@@ -27,12 +27,11 @@ exercises it.
 
 The recipe uses
 [`firstlightui/app-shortcuts`](https://github.com/firstlightui/app-shortcuts),
-free and MIT licensed. It is an alpha: it has been checked on the iOS
-simulator and the Android emulator, not yet on physical devices or with Siri
-voice.
+free and MIT licensed. It has been checked on the iOS simulator and the
+Android emulator, and with Siri on an iPhone.
 
 ```bash
-composer require "firstlightui/app-shortcuts:^1.0@alpha"
+composer require firstlightui/app-shortcuts:^1.0
 php artisan native:plugin:register firstlightui/app-shortcuts
 php artisan vendor:publish --tag=app-shortcuts-config
 ```

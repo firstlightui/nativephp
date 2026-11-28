@@ -30,7 +30,7 @@
             "name": "App Shortcuts",
             "source": "firstlight",
             "pricing": "free",
-            "status": "preview",
+            "status": "available",
             "purpose": "Opens a screen or runs a PHP action from Siri, Spotlight, the Shortcuts app and the app icon on iOS, and from launcher shortcuts on Android.",
             "use_cases": ["Siri", "Spotlight", "home-screen or app-icon shortcuts", "quick actions"],
             "ios": {"min": "18.0", "does": "Siri, Spotlight, Shortcuts app actions and app-icon quick actions."},
@@ -42,7 +42,7 @@
             "setup": [],
             "marketplace": null,
             "repository": "https://github.com/firstlightui/app-shortcuts",
-            "tested_with_firstlight": "2026-11-14"
+            "tested_with_firstlight": "2026-11-28"
         },
         {
             "package": "firstlightui/local-ocr",
