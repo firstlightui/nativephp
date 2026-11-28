@@ -155,6 +155,26 @@
                 "android-dark": "docs/screenshots/list/android-dark.png"
             }
         },
+        "chat": {
+            "route": "/captures/chat",
+            "test": "php artisan test tests/Feature/ChatCaptureTest.php",
+            "outputs": {
+                "ios-light": "docs/screenshots/chat/ios-light.png",
+                "ios-dark": "docs/screenshots/chat/ios-dark.png",
+                "android-light": "docs/screenshots/chat/android-light.png",
+                "android-dark": "docs/screenshots/chat/android-dark.png"
+            }
+        },
+        "chat-composer": {
+            "route": "/captures/chat-composer",
+            "test": "php artisan test tests/Feature/ChatCaptureTest.php",
+            "outputs": {
+                "ios-light": "docs/screenshots/chat-composer/ios-light.png",
+                "ios-dark": "docs/screenshots/chat-composer/ios-dark.png",
+                "android-light": "docs/screenshots/chat-composer/android-light.png",
+                "android-dark": "docs/screenshots/chat-composer/android-dark.png"
+            }
+        },
         "media": {
             "route": "/captures/media",
             "test": "php artisan test tests/Feature/MediaCaptureTest.php",

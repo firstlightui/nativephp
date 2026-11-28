@@ -86,6 +86,8 @@ recipes run inside.
 - [Checkbox](components/checkbox.md) — Configure strict Boolean form and checklist state with server-authoritative proposals.
 - [Choice Group](components/choice-group.md) — Configure visible single-radio or multiple-checkbox choice rows with stable values.
 - [Reorder List](components/reorder-list.md) — Let people reorder items, optionally across sections, by dragging or with accessibility actions.
+- [Chat](components/chat.md) — Show a conversation with grouped bubbles, photos and files, receipts, typing and a windowed mode for long chats.
+- [Chat Composer](components/chat-composer.md) — Write and send messages with a growing field, attachments and throttled typing events.
 - [Media](components/media.md) — Capture one image or document into Storage with optional crop and ValidatesFields.
 - [Alert Dialog](components/alert-dialog.md) — Present one native acknowledgement with a single action.
 - [Confirmation Dialog](components/confirmation-dialog.md) — Ask for one native confirmation with explicit cancellation and destructive action semantics.

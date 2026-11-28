@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.3.0-beta1 - 2026-11-28
+
+### Added
+
+- Chat, `<firstlight:chat>`, and Chat Composer, `<firstlight:chat-composer>`: a native conversation with grouped bubbles, photos and files, delivery and read receipts ("Read by Sam and 2 others" in groups), typing, older history, and a windowed mode for chats of any length. The composer grows with its text, attaches photos, camera shots and files, and sends a throttled typing event. PHP owns every message; the controls report reads, retries, actions and file opens. See [Chat](https://firstlightui.dev/docs/components/chat).
+
 ## 1.2.0 - 2026-11-28
 
 Landscape and iPad support, from a landscape pass on iPhone, iPad Air and Pixel 9 Pro, the Reorder List, and a starter that builds a new app from a description.
