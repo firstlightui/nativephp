@@ -11,8 +11,8 @@ sources:
 
 # Add Chat to Your App
 
-**Coming soon.** The chat packages are in beta and not yet on Packagist. This
-page describes how they fit together so you can plan for them.
+**Coming soon.** The chat packages are in beta: they work end to end in the
+showcase app and may still change before 1.0.
 
 This recipe gives an app a conversation list and a conversation screen. People
 message each other one to one or in groups, with photos and files, delivery
@@ -42,7 +42,7 @@ them.
 ## 1. Add the server to your backend
 
 ```bash
-composer require firstlightui/chat-server
+composer require "firstlightui/chat-server:^1.0@beta"
 php artisan migrate
 ```
 
