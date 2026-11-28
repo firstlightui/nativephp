@@ -3,6 +3,7 @@
 use FirstlightUI\Elements\Chat;
 use FirstlightUI\FirstlightTagPrecompiler;
 use FirstlightUI\Media\MediaValue;
+use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Storage;
 use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\ElementRegistry;
@@ -182,6 +183,26 @@ it('registers the plain read, retry and load-older callbacks', function () {
         ->and($registry->resolve($tree['props']['on_load_older'])['method'])->toBe('loadOlder');
 });
 
+it("shows times in the phone's timezone unless the chat names one", function () {
+    $previous = Container::getInstance();
+    $container = new Container;
+    Container::setInstance($container);
+    $container->instance('config', new class
+    {
+        public function get(string $key, mixed $default = null): mixed
+        {
+            return $key === 'app.timezone' ? 'UTC' : $default;
+        }
+    });
+
+    try {
+        expect(collectChat(['messages' => []])['props']['timezone'])->toBe('')
+            ->and(collectChat(['messages' => [], 'timezone' => 'Australia/Sydney'])['props']['timezone'])->toBe('Australia/Sydney');
+    } finally {
+        Container::setInstance($previous);
+    }
+});
+
 it('fails before publication for malformed chats', function (array $attributes, string $message) {
     expect(fn () => collectChat($attributes))->toThrow(InvalidArgumentException::class, $message);
 })->with([
@@ -205,6 +226,7 @@ it('fails before publication for malformed chats', function (array $attributes, 
     'unknown scroll-to' => [['messages' => chatMessages(), 'scroll-to' => 'm9'], "isn't a published message id"],
     'non-boolean has-older' => [['messages' => [], 'has-older' => 'yes'], 'must be a boolean'],
     'native:model' => [['messages' => [], '_change' => 'x'], 'not supported'],
+    'unknown timezone' => [['messages' => [], 'timezone' => 'Sydney'], 'valid IANA timezone'],
 ]);
 
 it('caps a publication at 500 messages', function () {

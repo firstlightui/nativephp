@@ -135,6 +135,7 @@ class Conversation extends NativeComponent
 | `has-older` | `bool` | Shows an activity row at the top and allows `@loadOlder`. Defaults to `false`. |
 | `actions` | map of key to label, or to `label`, `destructive` and `icon` | Up to 4 authored message actions. `icon` takes `icon-ios` and `icon-android` overrides. |
 | `scroll-to` | message `id` | Brings that message on screen when the value changes. It must be a published id. |
+| `timezone` | IANA timezone, such as `Australia/Sydney` | Day separators and times use it instead of the phone's timezone. |
 | `count`, `window-from`, `window-to` | `int` | Windowed mode; see [Long chats](#long-chats). All three or none. |
 | `class` | `string` | External EDGE layout. Give the transcript `flex-1` so it fills the screen. |
 
@@ -182,7 +183,8 @@ Programmatic publications never fire events.
   Messages from one author within five minutes on the same day form a group
   with tighter spacing and one tail.
 - **Days.** A separator precedes each calendar day, in the application locale
-  and timezone. Tap a bubble to show its time.
+  and the phone's timezone, or `timezone` when set. Tap a bubble to show its
+  time.
 - **Images** show at their aspect ratio; several form a grid of up to four
   tiles with a "+N" count. Tapping one opens a full-screen viewer with pinch
   zoom and swiping between the message's images.

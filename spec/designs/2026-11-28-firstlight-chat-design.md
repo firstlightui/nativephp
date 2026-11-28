@@ -180,7 +180,9 @@ draft text. It doesn't keep the tray, which holds stored files.
 - **Sending.** An attachment with `progress` shows a determinate progress
   ring over it.
 - **Days.** A day separator precedes the first message of each calendar day,
-  in the application locale and timezone, as Date Picker inherits them.
+  in the application locale and the phone's timezone, or the `timezone`
+  attribute when set. A Laravel app's timezone is usually UTC, which would
+  put every time off the phone's clock.
   Times show on demand (long press on iOS, tap on Android) and always to
   assistive technology.
 - **Status.** Only the newest outgoing message shows its status: Sending,

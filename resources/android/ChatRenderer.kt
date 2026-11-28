@@ -3,6 +3,7 @@ package dev.firstlightui.plugins.firstlight_ui.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +34,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -355,6 +357,15 @@ class ChatRendererState(node: NativeUINode) {
     var unseenCount by mutableIntStateOf(0)
         private set
 
+    /**
+     * True from a scroll to the newest message until it lands or the reader scrolls, so a reply
+     * that arrives while that scroll is still animating keeps following instead of counting as unseen.
+     */
+    private var followingLatest = false
+
+    /** Incoming messages followed since that scroll began, counted as unseen if the reader drags away first. */
+    private var followedIncoming = 0
+
     /** Last measured height in pixels, by message ID. */
     private val heights = mutableMapOf<String, Int>()
 
@@ -421,10 +432,29 @@ class ChatRendererState(node: NativeUINode) {
 
     fun cameToBottom() {
         unseenCount = 0
+        followingLatest = false
+        followedIncoming = 0
     }
 
-    fun arrivedWhileScrolledUp(count: Int) {
-        unseenCount += count
+    fun readerScrolled() {
+        if (followingLatest) unseenCount += followedIncoming
+        followingLatest = false
+        followedIncoming = 0
+    }
+
+    fun followLatest() {
+        followingLatest = true
+    }
+
+    /** Whether [arrivals] should scroll to the newest message; otherwise new incoming messages count as unseen. */
+    fun scrollsToLatest(arrivals: ChatArrivals, atBottom: Boolean): Boolean {
+        if (arrivals.outgoing > 0 || ((atBottom || followingLatest) && arrivals.incoming > 0)) {
+            followingLatest = true
+            followedIncoming += arrivals.incoming
+            return true
+        }
+        unseenCount += arrivals.incoming
+        return false
     }
 
     /**
@@ -512,15 +542,16 @@ object ChatRenderer {
             val arrivals = state.serverPublished(tree)
             // A requested file opens even when the publication added no messages at the end.
             state.takeArrivedFile()?.let { openChatFile(context, it) }
-            arrivals ?: return@LaunchedEffect
-            when {
-                arrivals.outgoing > 0 || (atBottom && arrivals.incoming > 0) -> {
-                    if (arrivals.outgoing == 0) {
-                        state.configuration.messages.lastOrNull()?.let { view.announceForAccessibility(chatSpokenArrival(it)) }
-                    }
-                    listState.animateScrollToItem(0)
+            if (arrivals != null && state.scrollsToLatest(arrivals, atBottom)) {
+                if (arrivals.outgoing == 0) {
+                    state.configuration.messages.lastOrNull()?.let { view.announceForAccessibility(chatSpokenArrival(it)) }
                 }
-                arrivals.incoming > 0 -> state.arrivedWhileScrolledUp(arrivals.incoming)
+                // Outside this effect, so the next publication does not cancel the scroll halfway.
+                scope.launch { listState.animateScrollToItem(0) }
+            } else if (atBottom) {
+                // A lazy list keeps its first visible item when a row such as typing is inserted
+                // below it, which would leave the reader just above the bottom.
+                listState.requestScrollToItem(0)
             }
         }
 
@@ -534,6 +565,12 @@ object ChatRenderer {
             snapshotFlow { !listState.canScrollBackward }
                 .distinctUntilChanged()
                 .collect { atBottom -> if (atBottom) state.cameToBottom() }
+        }
+
+        LaunchedEffect(listState) {
+            listState.interactionSource.interactions
+                .filterIsInstance<DragInteraction.Start>()
+                .collect { state.readerScrolled() }
         }
 
         LaunchedEffect(listState) {
@@ -556,7 +593,10 @@ object ChatRenderer {
             state = state,
             listState = listState,
             tokens = if (isSystemInDarkTheme()) NativeUITheme.dark else NativeUITheme.light,
-            onJumpToLatest = { scope.launch { listState.animateScrollToItem(0) } },
+            onJumpToLatest = {
+                state.followLatest()
+                scope.launch { listState.animateScrollToItem(0) }
+            },
             onRetry = { message -> state.retry(message)?.let(events::dispatch) },
             onAction = { action, message -> state.action(action, message)?.let(events::dispatch) },
             onOpenFile = { message, attachment ->

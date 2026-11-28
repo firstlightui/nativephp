@@ -3,6 +3,7 @@
 namespace FirstlightUI\Elements;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use FirstlightUI\Media\MediaValue;
 use FirstlightUI\Support\CallbackExpression;
 use FirstlightUI\Support\Chrome;
@@ -50,6 +51,9 @@ class Chat extends Element
     protected ?int $windowTo = null;
 
     protected ?string $scrollTo = null;
+
+    /** Null shows times in the phone's timezone. */
+    protected ?string $timezone = null;
 
     protected string $label = '';
 
@@ -104,6 +108,9 @@ class Chat extends Element
         }
         if (array_key_exists('label', $attrs)) {
             $this->label = (string) $attrs['label'];
+        }
+        if (array_key_exists('timezone', $attrs)) {
+            $this->timezone($attrs['timezone']);
         }
 
         foreach ([
@@ -269,6 +276,18 @@ class Chat extends Element
         return $this;
     }
 
+    /** Day separators and times use this IANA timezone instead of the phone's. */
+    public function timezone(mixed $value): static
+    {
+        if (! is_string($value) || $value === '' || ! in_array($value, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+            throw new InvalidArgumentException('Chat `timezone` must be a valid IANA timezone identifier.');
+        }
+
+        $this->timezone = $value;
+
+        return $this;
+    }
+
     public function onLoadOlder(string $method): static
     {
         $this->callbacks['load_older'] = $method;
@@ -343,7 +362,7 @@ class Chat extends Element
                 ? min((int) $this->windowTo, $this->count - 1)
                 : count($this->messages) - 1,
             'locale' => Chrome::applicationLocale() ?? '',
-            'timezone' => Chrome::applicationTimezone() ?? '',
+            'timezone' => $this->timezone ?? '',
             'copy_label' => Chrome::string('chat_copy'),
             'retry_label' => Chrome::string('chat_retry'),
             'not_sent_label' => Chrome::string('chat_not_sent'),

@@ -188,6 +188,24 @@ final class ChatRendererStateTests: XCTestCase {
         XCTAssertEqual(arrivals, ChatArrivals(incoming: 1, outgoing: 1))
     }
 
+    func testAReplyDuringTheScrollToYourOwnSendIsFollowedNotCountedAsUnseen() {
+        var state = ChatRendererState(node: chatNode(incoming))
+
+        XCTAssertTrue(state.scrollsToLatest(after: ChatArrivals(incoming: 0, outgoing: 1), atBottom: false))
+        XCTAssertTrue(state.scrollsToLatest(after: ChatArrivals(incoming: 1, outgoing: 0), atBottom: false))
+        XCTAssertEqual(state.unseenCount, 0)
+
+        // Dragging away before that scroll lands leaves the followed reply unseen.
+        state.readerScrolled()
+        XCTAssertEqual(state.unseenCount, 1)
+        XCTAssertFalse(state.scrollsToLatest(after: ChatArrivals(incoming: 2, outgoing: 0), atBottom: false))
+        XCTAssertEqual(state.unseenCount, 3)
+
+        state.cameToBottom()
+        state.readerScrolled()
+        XCTAssertEqual(state.unseenCount, 0)
+    }
+
     func testOnlyFailedMessagesCanBeRetried() {
         let state = ChatRendererState(node: chatNode(incoming + [chatMessage("m9", "u1", lateEvening + 20 * minute, status: "failed")]))
         let messages = state.configuration.messages

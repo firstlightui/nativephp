@@ -223,7 +223,8 @@ struct ChatComposerRenderer: View {
             state.userChanged(previous: previous).forEach(events.send)
         }
         .onChange(of: focused) { _, value in
-            KeyboardFocusPolicy.firstlightFieldFocusChanged(value, token: focusToken) {
+            // Core resigns the keyboard on any tap outside the focused field, Send included.
+            KeyboardFocusPolicy.firstlightFieldFocusChanged(value, token: focusToken, keepsFocus: true) {
                 if let event = state.flush() { events.send(event) }
             }
             if let event = state.focusChanged(value) { events.send(event) }

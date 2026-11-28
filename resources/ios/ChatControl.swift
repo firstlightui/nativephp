@@ -16,6 +16,7 @@ struct FirstlightChatControl: View {
     /// Row, then whether any of it is on screen or whether all of it is; nil when that one did not change.
     let onRowVisibility: (ChatRow, Bool?, Bool?) -> Void
     let onMeasured: (String, CGFloat) -> Void
+    let onReaderScrolled: () -> Void
     let onJumpToLatest: () -> Void
     let onRetry: (ChatMessage) -> Void
     let onAction: (ChatAction, ChatMessage) -> Void
@@ -50,6 +51,9 @@ struct FirstlightChatControl: View {
             geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 40
         } action: { _, atBottom in
             onAtBottomChange(atBottom)
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting { onReaderScrolled() }
         }
         .overlay(alignment: .bottom) {
             if state.unseenCount > 0 { newMessagesPill }
@@ -521,6 +525,9 @@ private struct ChatImageViewer: View {
             .accessibilityLabel(closeLabel)
             .padding(16)
         }
+        // The conversation stays in the window behind the cover; keep VoiceOver out of it.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
     }
 }
 

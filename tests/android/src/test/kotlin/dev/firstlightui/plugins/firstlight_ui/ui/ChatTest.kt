@@ -207,6 +207,25 @@ class ChatRendererStateTest {
     }
 
     @Test
+    fun `a reply during the scroll to your own send is followed, not counted as unseen`() {
+        val state = ChatRendererState(chatNode(incoming))
+
+        assertTrue(state.scrollsToLatest(ChatArrivals(incoming = 0, outgoing = 1), atBottom = false))
+        assertTrue(state.scrollsToLatest(ChatArrivals(incoming = 1, outgoing = 0), atBottom = false))
+        assertEquals(0, state.unseenCount)
+
+        // Dragging away before that scroll lands leaves the followed reply unseen.
+        state.readerScrolled()
+        assertEquals(1, state.unseenCount)
+        assertFalse(state.scrollsToLatest(ChatArrivals(incoming = 2, outgoing = 0), atBottom = false))
+        assertEquals(3, state.unseenCount)
+
+        state.cameToBottom()
+        state.readerScrolled()
+        assertEquals(0, state.unseenCount)
+    }
+
+    @Test
     fun `only failed messages can be retried`() {
         val failed = chatMessage("m9", "u1", LATE_EVENING + 20 * MINUTE, status = "failed")
         val state = ChatRendererState(chatNode(incoming + failed))

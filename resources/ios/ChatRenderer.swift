@@ -307,6 +307,11 @@ struct ChatRendererState {
     private(set) var rows: [ChatRow]
     /// Incoming messages that arrived while the reader was scrolled up.
     private(set) var unseenCount = 0
+    /// True from a scroll to the newest message until it lands or the reader scrolls, so a reply
+    /// that arrives while that scroll is still animating keeps following instead of counting as unseen.
+    private var followingLatest = false
+    /// Incoming messages followed since that scroll began, counted as unseen if the reader drags away first.
+    private var followedIncoming = 0
 
     /// Last measured height in points, by message ID.
     private var heights: [String: CGFloat] = [:]
@@ -367,9 +372,30 @@ struct ChatRendererState {
 
     func placeholderHeight(_ index: Int) -> CGFloat? { idsByIndex[index].flatMap { heights[$0] } }
 
-    mutating func cameToBottom() { unseenCount = 0 }
+    mutating func cameToBottom() {
+        unseenCount = 0
+        followingLatest = false
+        followedIncoming = 0
+    }
 
-    mutating func arrivedWhileScrolledUp(_ count: Int) { unseenCount += count }
+    mutating func readerScrolled() {
+        if followingLatest { unseenCount += followedIncoming }
+        followingLatest = false
+        followedIncoming = 0
+    }
+
+    mutating func followLatest() { followingLatest = true }
+
+    /// Whether `arrivals` should scroll to the newest message; otherwise new incoming messages count as unseen.
+    mutating func scrollsToLatest(after arrivals: ChatArrivals, atBottom: Bool) -> Bool {
+        if arrivals.outgoing > 0 || ((atBottom || followingLatest) && arrivals.incoming > 0) {
+            followingLatest = true
+            followedIncoming += arrivals.incoming
+            return true
+        }
+        unseenCount += arrivals.incoming
+        return false
+    }
 
     /// The read event for the newest incoming message among `fullyVisible`, when it is newer
     /// than the last one reported.
@@ -464,7 +490,11 @@ struct ChatRenderer: View {
             },
             onRowVisibility: rowVisibility,
             onMeasured: { id, height in state.measured(id, height: height) },
-            onJumpToLatest: { withAnimation { position.scrollTo(edge: .bottom) } },
+            onReaderScrolled: { state.readerScrolled() },
+            onJumpToLatest: {
+                state.followLatest()
+                withAnimation { position.scrollTo(edge: .bottom) }
+            },
             onRetry: { message in state.retry(message).map(events.send) },
             onAction: { action, message in state.action(action, on: message).map(events.send) },
             onOpenFile: { attachment, message in
@@ -477,15 +507,10 @@ struct ChatRenderer: View {
             openFile: $openFile
         )
         .onReceive(bridge.$currentTree.compactMap { $0 }) { tree in
-            let wasAtBottom = atBottom
-            if let arrivals = state.serverPublished(tree) {
-                if arrivals.outgoing > 0 || (wasAtBottom && arrivals.incoming > 0) {
-                    withAnimation { position.scrollTo(edge: .bottom) }
-                    if arrivals.incoming > 0, arrivals.outgoing == 0, let message = state.configuration.messages.last {
-                        AccessibilityNotification.Announcement(spokenMessage(message)).post()
-                    }
-                } else if arrivals.incoming > 0 {
-                    state.arrivedWhileScrolledUp(arrivals.incoming)
+            if let arrivals = state.serverPublished(tree), state.scrollsToLatest(after: arrivals, atBottom: atBottom) {
+                withAnimation { position.scrollTo(edge: .bottom) }
+                if arrivals.incoming > 0, arrivals.outgoing == 0, let message = state.configuration.messages.last {
+                    AccessibilityNotification.Announcement(spokenMessage(message)).post()
                 }
             }
             if let file = state.takeArrivedFile() { openFile = URL(fileURLWithPath: file.path) }
