@@ -2378,6 +2378,34 @@ composer require firstlightui/custom-tabs:^1.0
 Custom Tabs is PHP only, so it needs no `native:plugin:register` and no
 rebuild beyond Firstlight's own.
 
+## Platform support
+
+The recipe works on iOS and Android with the same code. Its floors are
+Firstlight's: iOS 18.2 and Android 10 (API 29). NativePHP Mobile on its own
+allows API 26, but Firstlight raises the floor to 29. The platforms differ in
+these ways:
+
+- **Tab bar.** iOS uses the system tab bar. Android uses NativePHP's Material 3
+  navigation bar, or Firstlight's own Material 3 bar with
+  `presentation('firstlight:tabs')`. That option has no effect on iOS.
+- **More.** Both platforms use the recipe's More screen, not UIKit's built-in
+  More tab, and allow up to 5 tabs counting More. A tab opened from More is
+  pushed, and NativePHP hides the bar on pushed screens unless you call
+  `hideOnPush(false)`.
+- **Dragging.** iOS shows the system reorder handle, and a long press does not
+  lift a row. On Android people can drag the handle or long-press anywhere on
+  the row.
+- **Tab history.** iOS ties each tab's history to its position in the bar, so
+  a tab that moves goes back to its first screen once, when the person taps
+  Done ([NativePHP/mobile-air#737](https://github.com/NativePHP/mobile-air/issues/737)).
+  Android keeps no separate history per tab.
+- **Highlighting More.** NativePHP's `highlight()` has no effect (the same
+  issue), so `CustomTabs::bar()` highlights More itself on screens that
+  belong to a tab in More.
+
+See the [Custom Tabs README](https://github.com/firstlightui/custom-tabs#platform-support)
+for the full list.
+
 ## How the pieces fit
 
 - `CustomTabs::define()` declares one bar's tabs and rules, once, in a service
@@ -6685,7 +6713,7 @@ Use plain `native:model` or `native:model.live`; deferred `blur` and `debounce` 
 
 ## Accessibility
 
-Provide either a visible `label` or an explicit `a11y-label`. Each row is one accessibility target that reads its label, its section and position ("Inbox, Tab bar, 2 of 3"), and "Locked" when locked. Unlocked rows offer Move up, Move down and Move to each other section (to its end). After a move, the new position is announced. Section headers are headings. Rows meet 44-point iOS and 48-dp Android targets and wrap long labels.
+Provide either a visible `label` or an explicit `a11y-label`. Each row is one accessibility target that reads its label, its section and position ("Inbox, Tab bar, 2 of 3"), and "Locked" when locked. Unlocked rows offer Move up, Move down and Move to each other section (to its end); Move up and Move down are not offered past a locked row. On iOS, Move up and Move down are VoiceOver's own edit-mode actions, and the drag handle is a separate "Reorder" element. Once PHP publishes the result of a move, the row's place is announced, so a move PHP corrects or refuses is announced where the row really is. Section headers are headings. Rows meet 44-point iOS and 48-dp Android targets and wrap long labels.
 
 ## Validation and failure behaviour
 

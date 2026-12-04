@@ -37,6 +37,34 @@ composer require firstlightui/custom-tabs:^1.0
 Custom Tabs is PHP only, so it needs no `native:plugin:register` and no
 rebuild beyond Firstlight's own.
 
+## Platform support
+
+The recipe works on iOS and Android with the same code. Its floors are
+Firstlight's: iOS 18.2 and Android 10 (API 29). NativePHP Mobile on its own
+allows API 26, but Firstlight raises the floor to 29. The platforms differ in
+these ways:
+
+- **Tab bar.** iOS uses the system tab bar. Android uses NativePHP's Material 3
+  navigation bar, or Firstlight's own Material 3 bar with
+  `presentation('firstlight:tabs')`. That option has no effect on iOS.
+- **More.** Both platforms use the recipe's More screen, not UIKit's built-in
+  More tab, and allow up to 5 tabs counting More. A tab opened from More is
+  pushed, and NativePHP hides the bar on pushed screens unless you call
+  `hideOnPush(false)`.
+- **Dragging.** iOS shows the system reorder handle, and a long press does not
+  lift a row. On Android people can drag the handle or long-press anywhere on
+  the row.
+- **Tab history.** iOS ties each tab's history to its position in the bar, so
+  a tab that moves goes back to its first screen once, when the person taps
+  Done ([NativePHP/mobile-air#737](https://github.com/NativePHP/mobile-air/issues/737)).
+  Android keeps no separate history per tab.
+- **Highlighting More.** NativePHP's `highlight()` has no effect (the same
+  issue), so `CustomTabs::bar()` highlights More itself on screens that
+  belong to a tab in More.
+
+See the [Custom Tabs README](https://github.com/firstlightui/custom-tabs#platform-support)
+for the full list.
+
 ## How the pieces fit
 
 - `CustomTabs::define()` declares one bar's tabs and rules, once, in a service
