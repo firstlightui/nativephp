@@ -7,6 +7,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -20,6 +24,8 @@ import com.nativephp.mobile.ui.nativerender.NativeUINode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 class FirstlightTabBarContractTest {
     @Test
@@ -47,6 +53,41 @@ class FirstlightTabBarContractTest {
         type = "native_root_tabs",
         props = GenericProps(mapOf("tab_presentation_id" to presentation, "hide_tab_bar" to hidden)),
         children = listOf(NativeUINode(id = 2, type = "bottom_nav_item", props = GenericProps())),
+    )
+}
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class FirstlightTabBarSemanticsTest {
+    @Test
+    fun `TalkBack hears a tab's badge with its label`() = runComposeUiTest {
+        val tabs = listOf(tab("inbox", "Inbox", "inbox", badge = "3"), tab("files", "Files", "folder"))
+        setContent {
+            MaterialTheme {
+                FirstlightTabBar.Render(
+                    NativeTabPresentationContext(
+                        tabs = tabs,
+                        selectedTabIdentifier = tabs[1].id,
+                        configuration = NativeTabPresentationConfiguration.parse("{}")!!,
+                        isHidden = false,
+                        activation = {},
+                    ),
+                )
+            }
+        }
+
+        onNodeWithContentDescription("Inbox, 3").assertExists()
+        onNodeWithText("Files").assertExists()
+    }
+
+    private fun tab(id: String, label: String, icon: String, badge: String? = null) = NativeTabDescriptor(
+        id = "$id#0",
+        label = label,
+        accessibilityLabel = label,
+        icon = icon,
+        badge = badge,
+        showsNews = false,
+        role = NativeTabRole.NAVIGATION,
     )
 }
 

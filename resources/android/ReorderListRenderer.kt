@@ -205,6 +205,7 @@ object ReorderListRenderer {
                 state.userMoved(row, section, position)?.let { events.dispatch(it); true } ?: false
             },
             modifier = modifier,
+            awaitingPublication = state.isAwaitingPublication,
             labelColor = tokens.onSurface,
             secondaryColor = tokens.onSurfaceVariant,
             errorColor = tokens.destructive,

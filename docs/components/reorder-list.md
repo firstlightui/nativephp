@@ -94,7 +94,7 @@ Use plain `native:model` or `native:model.live`; deferred `blur` and `debounce` 
 
 ## Accessibility
 
-Provide either a visible `label` or an explicit `a11y-label`. Each row is one accessibility target that reads its label, its section and position ("Inbox, Tab bar, 2 of 3"), and "Locked" when locked. Unlocked rows offer Move up, Move down and Move to each other section (to its end). After a move, the new position is announced. Section headers are headings. Rows meet 44-point iOS and 48-dp Android targets and wrap long labels.
+Provide either a visible `label` or an explicit `a11y-label`. Each row is one accessibility target that reads its label, its section and position ("Inbox, Tab bar, 2 of 3"), and "Locked" when locked. Unlocked rows offer Move up, Move down and Move to each other section (to its end); Move up and Move down are not offered past a locked row. On iOS, Move up and Move down are VoiceOver's own edit-mode actions, and the drag handle is a separate "Reorder" element. Once PHP publishes the result of a move, the row's place is announced, so a move PHP corrects or refuses is announced where the row really is. Section headers are headings. Rows meet 44-point iOS and 48-dp Android targets and wrap long labels.
 
 ## Validation and failure behaviour
 

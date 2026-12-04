@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,7 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +52,8 @@ import com.nativephp.mobile.ui.MaterialIcon
  * Every move is also a custom accessibility action, so dragging is never the only way.
  *
  * [onMove] takes the row, destination section and position among that section's other rows,
- * and returns whether the move was proposed.
+ * and returns whether the move was proposed. While [awaitingPublication] is true, PHP has not
+ * answered the last proposal yet.
  */
 internal const val REORDER_LIST_HANDLE_TAG = "firstlight-reorder-list-handle-"
 
@@ -61,6 +63,7 @@ fun FirstlightReorderListControl(
     sections: List<List<Int>>,
     onMove: (Int, Int, Int) -> Boolean,
     modifier: Modifier = Modifier,
+    awaitingPublication: Boolean = false,
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
     secondaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     errorColor: Color = MaterialTheme.colorScheme.error,
@@ -87,14 +90,27 @@ fun FirstlightReorderListControl(
         return null
     }
 
-    fun move(row: Int, section: Int, position: Int): Boolean {
-        if (!onMove(row, section, position)) return false
-        val count = sections[section].size + if (row in sections[section]) 0 else 1
+    // The row whose place is announced once PHP has published, so a move PHP corrects or
+    // refuses is announced where the row really ends up.
+    // Rows are slots in the published order, so the moved row is remembered by its value.
+    var announcing by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(announcing, awaitingPublication, sections) {
+        val value = announcing ?: return@LaunchedEffect
+        if (awaitingPublication) return@LaunchedEffect
+        announcing = null
+        val row = configuration.rowValues.indexOf(value).takeIf { it >= 0 } ?: return@LaunchedEffect
+        val (section, position) = location(row) ?: return@LaunchedEffect
         val parts = mutableListOf(configuration.rowLabels.getOrElse(row) { "" })
         if (showsHeaders) configuration.sectionLabels.getOrNull(section)?.let(parts::add)
-        parts += configuration.spokenPosition(minOf(position, count - 1) + 1, count)
+        parts += configuration.spokenPosition(position + 1, sections[section].size)
         @Suppress("DEPRECATION")
         view.announceForAccessibility(parts.joinToString(", "))
+    }
+
+    fun move(row: Int, section: Int, position: Int): Boolean {
+        val value = configuration.rowValues.getOrNull(row)
+        if (!onMove(row, section, position)) return false
+        announcing = value
         return true
     }
 
@@ -161,11 +177,9 @@ fun FirstlightReorderListControl(
             Modifier
                 .fillMaxWidth()
                 .alpha(if (configuration.disabled) 0.38f else 1f)
-                .semantics {
-                    if (configuration.accessibilityLabel.isNotEmpty()) {
-                        contentDescription = configuration.accessibilityLabel
-                    }
-                },
+                // A description here would make TalkBack focus the whole list as one item and
+                // skip the section headings, so the list is only a traversal group.
+                .semantics { isTraversalGroup = true },
         ) {
             drawn.forEachIndexed { index, entry ->
                 key(entry.key) {
@@ -178,7 +192,7 @@ fun FirstlightReorderListControl(
                             style = MaterialTheme.typography.titleSmall,
                             modifier = measure
                                 .padding(start = 16.dp, end = 16.dp, top = if (index == 0) 4.dp else 20.dp, bottom = 8.dp)
-                                .semantics { heading() },
+                                .semantics(mergeDescendants = true) { heading() },
                         )
                         is ReorderListEntry.Row -> {
                             val row = entry.row
@@ -205,10 +219,13 @@ fun FirstlightReorderListControl(
                                 }.joinToString(", "),
                                 actions = if (!movable || place == null) emptyList() else buildList {
                                     val (section, position) = place
-                                    if (position > 0) add(
+                                    // Swapping with a locked neighbour would move the locked row.
+                                    fun lockedAt(index: Int) = sections[section].getOrNull(index)
+                                        ?.let { configuration.rowLocked.getOrElse(it) { false } } ?: true
+                                    if (!lockedAt(position - 1)) add(
                                         CustomAccessibilityAction(configuration.moveUpLabel) { move(row, section, position - 1) },
                                     )
-                                    if (position < sections[section].size - 1) add(
+                                    if (!lockedAt(position + 1)) add(
                                         CustomAccessibilityAction(configuration.moveDownLabel) { move(row, section, position + 1) },
                                     )
                                     sections.indices.filter { it != section }.forEach { target ->

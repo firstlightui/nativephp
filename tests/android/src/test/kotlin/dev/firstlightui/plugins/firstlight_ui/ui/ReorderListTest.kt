@@ -160,12 +160,24 @@ class ReorderListInteractionTest {
             }
         }
 
+        // Headers are their own headings, not hidden behind a description of the whole list.
+        // Each heading is its own TalkBack stop, not text read out by an enclosing node.
+        for (heading in listOf("Tab bar", "More")) {
+            val config = onNodeWithText(heading).fetchSemanticsNode().config
+            assertTrue(SemanticsProperties.Heading in config)
+            assertTrue(config.isMergingSemanticsOfDescendants)
+        }
+
+        // Inbox sits below locked Home, so it can't move up.
         val inbox = onNodeWithText("Inbox").fetchSemanticsNode().config
         assertEquals("Tab bar, 2 of 3", inbox[SemanticsProperties.StateDescription])
         val actions = inbox[SemanticsActions.CustomActions]
-        assertEquals(listOf("Move up", "Move down", "Move to More"), actions.map { it.label })
+        assertEquals(listOf("Move down", "Move to More"), actions.map { it.label })
         runOnIdle { assertTrue(actions.first { it.label == "Move to More" }.action()) }
         assertEquals(listOf(Triple(1, 1, 1)), moves)
+
+        val reports = onNodeWithText("Reports").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move up", "Move to More"), reports.map { it.label })
 
         val home = onNodeWithText("Home").fetchSemanticsNode().config
         assertEquals("Tab bar, 1 of 3, Locked", home[SemanticsProperties.StateDescription])

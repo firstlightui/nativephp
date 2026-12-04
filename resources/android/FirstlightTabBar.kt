@@ -12,7 +12,10 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nativephp.mobile.ui.MaterialIcon
@@ -55,7 +58,7 @@ object FirstlightTabBar {
                         selected = tab.id == context.selectedTabIdentifier,
                         onClick = { context.activate(tab.id) },
                         icon = { TabIcon(tab) },
-                        label = { Text(tab.label) },
+                        label = { TabLabel(tab) },
                         iconPosition = NavigationItemIconPosition.Start,
                     )
                 }
@@ -66,11 +69,24 @@ object FirstlightTabBar {
                         selected = tab.id == context.selectedTabIdentifier,
                         onClick = { context.activate(tab.id) },
                         icon = { TabIcon(tab) },
-                        label = { Text(tab.label) },
+                        label = { TabLabel(tab) },
                     )
                 }
             }
         }
+    }
+
+    /**
+     * Material's item hides the icon slot, badge included, from TalkBack when there is a label, so
+     * the label also speaks the badge text: "Inbox, 3".
+     */
+    @Composable
+    private fun TabLabel(tab: NativeTabDescriptor) {
+        val badge = tab.badge?.takeIf { it.isNotEmpty() }
+        Text(
+            tab.label,
+            modifier = if (badge == null) Modifier else Modifier.semantics { contentDescription = "${tab.label}, $badge" },
+        )
     }
 
     @Composable

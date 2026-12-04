@@ -211,7 +211,8 @@ struct ReorderListRenderer: View {
                 }
                 events.send(event)
                 return true
-            }
+            },
+            awaitingPublication: rendererState.isAwaitingPublication
         )
         .firstlightValidationAlert(nodeID: validationNodeID)
         .onReceive(bridge.$currentTree.compactMap { $0 }) { tree in

@@ -10,8 +10,14 @@ struct FirstlightReorderListField: View {
     /// Row, destination section, position among that section's other rows. Returns whether
     /// the move was proposed.
     let onMove: (Int, Int, Int) -> Bool
+    /// True while PHP has not answered the last proposal.
+    var awaitingPublication = false
 
     @State private var contentHeight: CGFloat = 0
+    /// The row whose place is announced once PHP has published, so a move PHP corrects or
+    /// refuses is announced where the row really ends up.
+    /// Rows are slots in the published order, so the moved row is remembered by its value.
+    @State private var announcing: String?
 
     private var showsHeaders: Bool { !configuration.sectionKeys.isEmpty }
 
@@ -53,6 +59,11 @@ struct FirstlightReorderListField: View {
                 contentHeight = height
             }
             .frame(height: max(contentHeight, CGFloat(entries.count) * 44))
+            .onChange(of: AnnouncementTrigger(row: announcing, awaiting: awaitingPublication, sections: sections)) { _, trigger in
+                guard let value = trigger.row, !trigger.awaiting else { return }
+                announcing = nil
+                if let row = configuration.rowValues.firstIndex(of: value) { announce(row) }
+            }
             .disabled(configuration.disabled)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(configuration.accessibilityLabel)
@@ -121,12 +132,8 @@ struct FirstlightReorderListField: View {
         .accessibilityValue(spokenValue(row: row, locked: locked, place: place))
         .accessibilityActions {
             if !locked, let place {
-                if place.position > 0 {
-                    Button(configuration.moveUpLabel) { move(row, to: place.section, position: place.position - 1) }
-                }
-                if place.position < sections[place.section].count - 1 {
-                    Button(configuration.moveDownLabel) { move(row, to: place.section, position: place.position + 1) }
-                }
+                // Edit mode already gives each row the system's Move up and Move down, which skip
+                // locked rows and stop at section ends, so only moves between sections are added.
                 ForEach(Array(sections.indices), id: \.self) { section in
                     if section != place.section, configuration.moveToLabels.indices.contains(section) {
                         Button(configuration.moveToLabels[section]) {
@@ -172,13 +179,24 @@ struct FirstlightReorderListField: View {
     }
 
     private func move(_ row: Int, to section: Int, position: Int) {
+        let value = configuration.rowValues.indices.contains(row) ? configuration.rowValues[row] : nil
         guard onMove(row, section, position) else { return }
-        let count = sections[section].count + (sections[section].contains(row) ? 0 : 1)
+        announcing = value
+    }
+
+    private func announce(_ row: Int) {
+        guard let place = location(of: row) else { return }
         var announcement = configuration.rowLabels[row]
-        if showsHeaders, configuration.sectionLabels.indices.contains(section) {
-            announcement += ", " + configuration.sectionLabels[section]
+        if showsHeaders, configuration.sectionLabels.indices.contains(place.section) {
+            announcement += ", " + configuration.sectionLabels[place.section]
         }
-        announcement += ", " + configuration.spokenPosition(min(position, count - 1) + 1, of: count)
+        announcement += ", " + configuration.spokenPosition(place.position + 1, of: sections[place.section].count)
         AccessibilityNotification.Announcement(announcement).post()
     }
+}
+
+private struct AnnouncementTrigger: Equatable {
+    let row: String?
+    let awaiting: Bool
+    let sections: [[Int]]
 }

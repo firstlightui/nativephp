@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- TalkBack reaches Reorder List's section headings. The list's `a11y-label` made TalkBack focus the whole list as one item and skip them.
+- Reorder List announces a row's place after PHP publishes the move, so a move PHP corrects or refuses is no longer announced as if it had happened.
+- Reorder List no longer offers Move up or Move down past a locked row on Android, or adds its own copies of VoiceOver's edit-mode Move up and Move down on iOS.
+- TalkBack reads a tab's badge in the `firstlight:tabs` bar, such as "Inbox, 3".
+
 ## 1.3.0-beta3 - 2026-11-29
 
 ### Changed
