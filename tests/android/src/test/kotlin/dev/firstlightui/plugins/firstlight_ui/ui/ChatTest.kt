@@ -1,12 +1,28 @@
 package dev.firstlightui.plugins.firstlight_ui.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.nativephp.mobile.ui.nativerender.GenericProps
@@ -22,6 +38,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 // 2026-11-27 23:59 in Sydney (+11:00); 12:59 UTC, so Sydney and UTC disagree about the day.
 private const val LATE_EVENING = 1_795_784_340_000L
@@ -36,6 +55,7 @@ internal fun chatMessage(
     statusLine: String = "",
     authorName: String = "",
     attachments: List<JSONObject> = emptyList(),
+    tick: String = "",
 ): JSONObject = JSONObject()
     .put("id", id)
     .put("author", author)
@@ -44,6 +64,8 @@ internal fun chatMessage(
     .put("sent_at", sentAt)
     .put("status", status)
     .put("status_line", statusLine)
+    .put("tick", tick)
+    .put("tick_label", tick.replaceFirstChar { it.uppercase() })
     .put("read_by", JSONArray())
     .put("actions", JSONArray())
     .put("photos_text", "")
@@ -289,10 +311,10 @@ internal fun chatScreenshotNode(): NativeUINode {
     val messages = listOf(
         chatMessage("m1", "u2", LATE_EVENING - 30 * MINUTE, body = "Are we still on for dinner?", authorName = "Sam"),
         chatMessage("m2", "u2", LATE_EVENING - 29 * MINUTE, body = "I booked the place on George St", authorName = "Sam"),
-        chatMessage("m3", "u1", LATE_EVENING - 20 * MINUTE, body = "Yes! See you at 7"),
-        chatMessage("m4", "u1", LATE_EVENING + 3 * MINUTE, body = "Here's the invoice from last time", attachments = listOf(file)),
+        chatMessage("m3", "u1", LATE_EVENING - 20 * MINUTE, body = "Yes! See you at 7", status = "read", tick = "read"),
+        chatMessage("m4", "u1", LATE_EVENING + 3 * MINUTE, body = "Here's the invoice from last time", status = "delivered", attachments = listOf(file), tick = "delivered"),
         chatMessage("m5", "u2", LATE_EVENING + 5 * MINUTE, body = "Thanks, got it", authorName = "Sam"),
-        chatMessage("m6", "u1", LATE_EVENING + 6 * MINUTE, body = "On my way", status = "read", statusLine = "Read"),
+        chatMessage("m6", "u1", LATE_EVENING + 6 * MINUTE, body = "On my way", status = "sent", statusLine = "Sent", tick = "sent"),
         chatMessage("m7", "u1", LATE_EVENING + 7 * MINUTE, body = "Running 5 minutes late", status = "failed"),
     )
     return chatNode(messages, extra = mapOf("typing_text" to "Sam is typing", "not_sent_label" to "Not sent", "retry_label" to "Try again"))
@@ -318,5 +340,65 @@ private fun chatScreenshotContent(dark: Boolean) {
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w412dp-h892dp")
+class ChatInteractionTest {
+    private val file = JSONObject().put("id", "a1").put("kind", "file").put("path", "/cache/Invoice.pdf")
+        .put("name", "Invoice.pdf").put("mime", "application/pdf").put("size", 245760).put("progress", -1)
+
+    private fun render(scope: ComposeUiTest, opened: MutableList<String>, chosen: MutableList<String>, ticks: Boolean = false) {
+        // A file-only incoming message, so its bubble and file card sit at the leading edge.
+        val fileOnly = chatMessage("m1", "u2", LATE_EVENING, body = "", attachments = listOf(file)).put("actions", JSONArray().put("delete"))
+        val delivered = chatMessage("m2", "u1", LATE_EVENING + MINUTE, body = "On my way", status = "delivered", tick = if (ticks) "delivered" else "")
+        val node = chatNode(
+            listOf(fileOnly, delivered),
+            extra = mapOf("actions_json" to """[{"key":"delete","label":"Delete","destructive":true,"icon":"","on_select":51}]"""),
+        )
+        scope.setContent {
+            MaterialTheme {
+                FirstlightChatControl(
+                    state = ChatRendererState(node),
+                    listState = rememberLazyListState(),
+                    tokens = NativeUITheme.light,
+                    onJumpToLatest = {},
+                    onRetry = {},
+                    onAction = { action, message -> chosen.add("${action.key}:${message.id}") },
+                    onOpenFile = { message, attachment -> opened.add("${message.id}:${attachment.id}") },
+                )
+            }
+        }
+    }
+
+    // The message row merges its content into one spoken node; the file card is its first 56dp.
+    private fun ComposeUiTest.fileCard() = onNodeWithContentDescription("Invoice.pdf", substring = true)
+
+    @Test
+    fun `long pressing a file card opens the message menu, and a tap still opens the file`() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val chosen = mutableListOf<String>()
+        render(this, opened, chosen)
+
+        fileCard().performTouchInput { longClick(Offset(48.dp.toPx(), 28.dp.toPx())) }
+        assertEquals(emptyList<String>(), opened)
+        onNodeWithText("Delete").assertIsDisplayed().performClick()
+        assertEquals(listOf("delete:m1"), chosen)
+        // No body, so no Copy.
+        onNodeWithText("Copy").assertDoesNotExist()
+
+        fileCard().performTouchInput { click(Offset(48.dp.toPx(), 28.dp.toPx())) }
+        assertEquals(listOf("m1:a1"), opened)
+        onNodeWithText("Delete").assertDoesNotExist()
+    }
+
+    @Test
+    fun `talkback reads a message's tick after its time`() = runComposeUiTest {
+        render(this, mutableListOf(), mutableListOf(), ticks = true)
+
+        onNodeWithContentDescription("On my way", substring = true)
+            .assert(SemanticsMatcher("ends with Delivered") { it.config[SemanticsProperties.ContentDescription].single().endsWith("am, Delivered") })
     }
 }

@@ -92,6 +92,26 @@ it('words the newest outgoing status from its readers', function (array $readBy,
     'two others counted from one' => [['Sam', 'Alex', 'Kim', 'Lee'], 'Read by Sam and 3 others'],
 ]);
 
+it('ticks every settled outgoing message only when asked', function () {
+    $messages = [
+        chatMessages()[0],
+        ['id' => 'm2', 'author' => 'u1', 'body' => 'One', 'sent-at' => '2026-11-28T00:01:00+11:00', 'status' => 'read', 'read-by' => ['Sam']],
+        ['id' => 'm3', 'author' => 'u1', 'body' => 'Two', 'sent-at' => '2026-11-28T00:02:00+11:00', 'status' => 'delivered'],
+        ['id' => 'm4', 'author' => 'u1', 'body' => 'Three', 'sent-at' => '2026-11-28T00:03:00+11:00', 'status' => 'failed'],
+        ['id' => 'm5', 'author' => 'u1', 'body' => 'Four', 'sent-at' => '2026-11-28T00:04:00+11:00'],
+        ['id' => 'm6', 'author' => 'u1', 'body' => 'Five', 'sent-at' => '2026-11-28T00:05:00+11:00', 'status' => 'sending'],
+        ['id' => 'm7', 'author' => 'u1', 'body' => 'Six', 'sent-at' => '2026-11-28T00:06:00+11:00', 'status' => 'sent'],
+    ];
+
+    expect(array_column(chatWire(collectChat(['messages' => $messages])), 'tick'))->toBe(['', '', '', '', '', '', '']);
+
+    $wire = chatWire(collectChat(['messages' => $messages, 'ticks' => true]));
+    expect(array_column($wire, 'tick'))->toBe(['', 'read', 'delivered', '', '', '', 'sent'])
+        ->and(array_column($wire, 'tick_label'))->toBe(['', 'Read', 'Delivered', '', '', '', 'Sent'])
+        // The newest outgoing message keeps its status line beside its tick.
+        ->and(array_column($wire, 'status_line'))->toBe(['', '', '', '', '', '', 'Sent']);
+});
+
 it('shows no status when the window ends before the newest message', function () {
     $tree = collectChat(['messages' => array_slice(chatMessages(), 0, 2), 'count' => 10, 'window-from' => 0, 'window-to' => 1]);
 
@@ -225,6 +245,7 @@ it('fails before publication for malformed chats', function (array $attributes, 
     'window change without window' => [['messages' => [], '_windowChange' => 'w'], 'needs windowed mode'],
     'unknown scroll-to' => [['messages' => chatMessages(), 'scroll-to' => 'm9'], "isn't a published message id"],
     'non-boolean has-older' => [['messages' => [], 'has-older' => 'yes'], 'must be a boolean'],
+    'non-boolean ticks' => [['messages' => [], 'ticks' => 'yes'], '`ticks` must be a boolean'],
     'native:model' => [['messages' => [], '_change' => 'x'], 'not supported'],
     'unknown timezone' => [['messages' => [], 'timezone' => 'Sydney'], 'valid IANA timezone'],
 ]);

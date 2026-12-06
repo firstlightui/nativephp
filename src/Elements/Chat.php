@@ -41,6 +41,9 @@ class Chat extends Element
 
     protected bool $hasOlder = false;
 
+    /** Draws a sent, delivered or read tick beside every outgoing message that has that status. */
+    protected bool $ticks = false;
+
     /** @var array<string, array{label: string, destructive: bool, icon: string}> */
     protected array $actions = [];
 
@@ -92,6 +95,9 @@ class Chat extends Element
         $hasOlder = $attrs['has-older'] ?? $attrs['hasOlder'] ?? null;
         if ($hasOlder !== null) {
             $this->hasOlder($this->strictBool('has-older', $hasOlder));
+        }
+        if (($attrs['ticks'] ?? null) !== null) {
+            $this->ticks($this->strictBool('ticks', $attrs['ticks']));
         }
         if (array_key_exists('actions', $attrs)) {
             $this->actions($attrs['actions'] ?? []);
@@ -220,6 +226,13 @@ class Chat extends Element
     public function hasOlder(bool $hasOlder = true): static
     {
         $this->hasOlder = $hasOlder;
+
+        return $this;
+    }
+
+    public function ticks(bool $ticks = true): static
+    {
+        $this->ticks = $ticks;
 
         return $this;
     }
@@ -402,6 +415,9 @@ class Chat extends Element
 
         return array_map(function (array $message) use ($registry, $open, $newestOutgoing) {
             $message['status_line'] = $message['id'] === $newestOutgoing ? $this->statusLine($message) : '';
+            // Sending and failed keep their own presentation, so only settled statuses get a tick.
+            $message['tick'] = $this->ticks && in_array($message['status'], ['sent', 'delivered', 'read'], true) ? $message['status'] : '';
+            $message['tick_label'] = $message['tick'] !== '' ? Chrome::string('chat_'.$message['tick']) : '';
             $photos = count(array_filter($message['attachments'], fn (array $attachment) => $attachment['kind'] === 'image'));
             $message['photos_text'] = $photos > 0 ? Chrome::choice('chat_photos', $photos) : '';
             $message['status'] ??= '';

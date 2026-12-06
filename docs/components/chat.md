@@ -133,6 +133,7 @@ class Conversation extends NativeComponent
 | `label` | `string` | Required. Accessible name of the transcript, such as "Chat with Sam". |
 | `typing` | list of display names | Shows a typing row after the newest message. Empty hides it. |
 | `has-older` | `bool` | Shows an activity row at the top and allows `@loadOlder`. Defaults to `false`. |
+| `ticks` | `bool` | Draws a delivery tick beside every outgoing message with `status` `sent`, `delivered` or `read`; see [Read receipts](#read-receipts). Defaults to `false`. |
 | `actions` | map of key to label, or to `label`, `destructive` and `icon` | Up to 4 authored message actions. `icon` takes `icon-ios` and `icon-android` overrides. |
 | `scroll-to` | message `id` | Brings that message on screen when the value changes. It must be a published id. |
 | `timezone` | IANA timezone, such as `Australia/Sydney` | Day separators and times use it instead of the phone's timezone. |
@@ -194,10 +195,15 @@ Programmatic publications never fire events.
 - **Status.** Only the newest outgoing message shows its status: Sending,
   Sent, Delivered, Read, "Read by Sam", "Read by Sam and Alex" or "Read by Sam
   and 2 others". A `failed` message shows "Not sent" with Try again.
+- **Ticks.** With `ticks`, every outgoing message also shows a tick beside
+  its bubble: one grey tick for `sent`, two grey ticks for `delivered`, and
+  two in the theme's primary colour for `read`. `sending` and `failed`
+  messages have no tick and keep their usual presentation.
 - **Typing** reads "Sam is typing", "Sam and Alex are typing" or "Several
   people are typing", with pulsing dots that stay still under Reduce Motion.
-- **Long press** opens the platform menu: Copy for a message with a body,
-  then the message's actions. Destructive actions use the destructive style.
+- **Long press** anywhere on a bubble, including on an image or file, opens
+  the platform menu: Copy for a message with a body, then the message's
+  actions. A message with neither has no menu. Destructive actions use the destructive style.
   Confirm destruction in PHP, for example with
   [Confirmation Dialog](confirmation-dialog.md).
 
@@ -209,6 +215,16 @@ chrome; see [Localize chrome](../how-to/localize.md).
 Chat never computes receipts. Set `status` and `read-by` on the newest
 outgoing message from your server's read cursors ("read up to message N" per
 member); older messages need neither.
+
+For ticks on every message, as in WhatsApp, add `:ticks="true"` and set
+`status` on each outgoing message: `sent` once your server has it,
+`delivered` if you track delivery, and `read` once everyone in the
+conversation has read it. The newest outgoing message keeps its status line,
+including `read-by`, under its tick.
+
+```php
+'status' => $message->readByEveryone() ? 'read' : 'sent',
+```
 
 ## Scrolling
 
@@ -253,7 +269,8 @@ long chat is the publication, so Chat has two modes:
 
 Each message reads as one element: "You" or the author's name, the body,
 "2 photos" or the file's name and size, the time, and for the newest outgoing
-message its status. Copy, each authored action, Try again and Open for each
+message its status. With `ticks`, every other ticked message reads its
+status too, such as "Delivered" or "Read". Copy, each authored action, Try again and Open for each
 attachment are accessibility actions, so nothing needs a long press. When the
 reader is at the bottom, an arriving message is announced politely; the
 typing row is announced when it appears. Day separators are headings, and

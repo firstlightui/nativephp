@@ -178,10 +178,18 @@ private struct ChatMessageRow: View {
                     .padding(.leading, 12)
             }
 
-            bubble
-                .frame(maxWidth: 300, alignment: outgoing ? .trailing : .leading)
-                .onTapGesture { withAnimation(.snappy) { showsTime.toggle() } }
-                .contextMenu { menu }
+            // Beside the bubble, not in it, so the accent shows against an accent-coloured bubble.
+            HStack(alignment: .bottom, spacing: 4) {
+                if !message.tick.isEmpty {
+                    ChatTick(tick: message.tick, tokens: tokens)
+                        .padding(.bottom, 2)
+                }
+                // The context menu takes long presses on the image and file buttons inside the bubble too.
+                bubble
+                    .onTapGesture { withAnimation(.snappy) { showsTime.toggle() } }
+                    .contextMenu { menu }
+            }
+            .frame(maxWidth: 300, alignment: outgoing ? .trailing : .leading)
 
             if showsTime {
                 Text(time)
@@ -311,8 +319,26 @@ private struct ChatMessageRow: View {
             parts.append(configuration.notSentLabel)
         } else if !message.statusLine.isEmpty {
             parts.append(message.statusLine)
+        } else if !message.tickLabel.isEmpty {
+            parts.append(message.tickLabel)
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// One grey tick once sent, two once delivered, two in the accent once read. VoiceOver reads the row's status instead.
+private struct ChatTick: View {
+    let tick: String
+    let tokens: NativeUITokens
+
+    var body: some View {
+        HStack(spacing: -6) {
+            Image(systemName: "checkmark")
+            if tick != "sent" { Image(systemName: "checkmark") }
+        }
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(tick == "read" ? tokens.primary : tokens.onSurfaceVariant)
+        .accessibilityHidden(true)
     }
 }
 

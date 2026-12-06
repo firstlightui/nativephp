@@ -47,8 +47,16 @@ invariants are:
   `sent-at`, with unique non-empty `id`s, and need a `body`, attachments, or
   both. A publication carries at most 500 messages.
 - `status` (`sending`, `sent`, `delivered`, `read`, `failed`) and `read-by`
-  are outgoing only. Only the newest outgoing message shows its status; a
-  `failed` message always shows "Not sent" with Try again.
+  are outgoing only. Only the newest outgoing message shows its status
+  line; a `failed` message always shows "Not sent" with Try again.
+- `ticks` (default `false`) draws a tick beside every outgoing message whose
+  `status` is `sent` (one grey), `delivered` (two grey) or `read` (two in the
+  theme primary). PHP resolves it into each message's `tick` and
+  `tick_label` wire keys; `sending` and `failed` get none. Opt-in so apps on
+  1.3.0-beta5 and earlier keep their look until they publish per-message
+  statuses.
+- A long press anywhere on a bubble, including its image tiles and file
+  rows, opens the message menu; a tap on an image or file still opens it.
 - Attachments: at most 10 per message, `kind` `image` or `file`, unique `id`
   within the message, and a `MediaValue`, absolute local path, or (images
   only) `https://` source. A file may omit its source; opening it asks PHP
@@ -67,7 +75,8 @@ invariants are:
 Approved by wojt on 2026-11-28. The control never computes receipts: the app
 sets `status` and `read-by` on the newest outgoing message from its server's
 read cursors. One reader reads "Read by Sam", two "Read by Sam and Alex", and
-three or more "Read by Sam and 2 others". Older messages carry neither.
+three or more "Read by Sam and 2 others". Older messages carry neither
+unless the chat draws `ticks`, which reads each message's own `status`.
 
 ## Events and wire format
 
@@ -105,7 +114,8 @@ published messages no longer contain the last reported ID.
 
 Each message is one element: "You" or the author name, the body, attachments
 ("2 photos", or the file's name and size), the time, and for the newest
-outgoing message its status. Copy, authored actions, Try again and Open are
+outgoing message its status line, or for another ticked message its tick
+status ("Delivered"). Copy, authored actions, Try again and Open are
 accessibility actions. Day separators are headings. When the reader is at
 the bottom, an arriving message is announced politely (`chatSpokenArrival`
 on Android); the typing row is announced once when it appears. The typing

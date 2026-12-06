@@ -74,6 +74,9 @@ data class ChatMessage(
     val sentAt: Long,
     val status: String,
     val statusLine: String,
+    /** "sent", "delivered" or "read" when the chat draws ticks, else empty. */
+    val tick: String,
+    val tickLabel: String,
     val readBy: List<String>,
     val actions: List<String>,
     val photosText: String,
@@ -171,6 +174,8 @@ internal fun parseChatMessages(json: String): List<ChatMessage> {
             sentAt = item.optLong("sent_at"),
             status = item.optString("status"),
             statusLine = item.optString("status_line"),
+            tick = item.optString("tick"),
+            tickLabel = item.optString("tick_label"),
             readBy = item.optJSONArray("read_by").strings(),
             actions = item.optJSONArray("actions").strings(),
             photosText = item.optString("photos_text"),

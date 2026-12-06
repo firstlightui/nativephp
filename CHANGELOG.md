@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Chat's `ticks` attribute draws a WhatsApp-style tick beside every outgoing message from its `status`: one grey tick for `sent`, two grey for `delivered`, two in the theme's primary colour for `read`. VoiceOver and TalkBack read the status with each message. The newest message keeps its status line and `read-by`. Off by default. See [Chat](https://firstlightui.dev/docs/components/chat#read-receipts).
+
+### Fixed
+
+- On Android, long-pressing an image or file in a Chat message opens the message menu instead of opening the attachment, so a message with only files has Delete and other actions again. A tap still opens it.
+
 ## 1.3.0-beta5 - 2026-12-06
 
 ### Added

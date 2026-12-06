@@ -209,8 +209,17 @@ private fun ChatMessageRow(
         when {
             message.failed -> add(configuration.notSentLabel)
             message.statusLine.isNotEmpty() -> add(message.statusLine)
+            message.tickLabel.isNotEmpty() -> add(message.tickLabel)
         }
     }.joinToString(", ")
+
+    val hasMenu = message.body.isNotBlank() || actions.isNotEmpty()
+    val openMenu = {
+        if (hasMenu) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            menuOpen = true
+        }
+    }
 
     val accessibilityActions = buildList {
         if (message.body.isNotBlank()) {
@@ -249,55 +258,56 @@ private fun ChatMessageRow(
             )
         }
 
-        Box {
-            Surface(
-                shape = shape,
-                color = bubbleColor,
-                contentColor = textColor,
-                modifier = Modifier
-                    .widthIn(max = 300.dp)
-                    .clip(shape)
-                    .combinedClickable(
-                        onClick = { showsTime = !showsTime },
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuOpen = true
-                        },
-                    ),
-            ) {
-                Column {
-                    val images = message.attachments.filter { it.isImage }
-                    if (images.isNotEmpty()) ChatImageGrid(images, tokens, onOpenImage)
-                    message.attachments.filter { !it.isImage }.forEach { attachment ->
-                        ChatFileRow(attachment, configuration, textColor, onOpen = { onOpenFile(message, attachment) })
+        Row(verticalAlignment = Alignment.Bottom) {
+            if (message.tick.isNotEmpty()) ChatTick(message.tick, tokens, Modifier.padding(end = 4.dp, bottom = 2.dp))
+            Box {
+                Surface(
+                    shape = shape,
+                    color = bubbleColor,
+                    contentColor = textColor,
+                    modifier = Modifier
+                        .widthIn(max = 300.dp)
+                        .clip(shape)
+                        .combinedClickable(
+                            onClick = { showsTime = !showsTime },
+                            onLongClick = openMenu,
+                        ),
+                ) {
+                    Column {
+                        // Images and files take their own taps, so they hand the bubble's long press back to it.
+                        val images = message.attachments.filter { it.isImage }
+                        if (images.isNotEmpty()) ChatImageGrid(images, tokens, onOpenImage, onLongPress = openMenu)
+                        message.attachments.filter { !it.isImage }.forEach { attachment ->
+                            ChatFileRow(attachment, configuration, textColor, onOpen = { onOpenFile(message, attachment) }, onLongPress = openMenu)
+                        }
+                        if (message.body.isNotBlank()) {
+                            Text(
+                                message.body,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = textColor,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                     }
+                }
+
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (message.body.isNotBlank()) {
-                        Text(
-                            message.body,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = textColor,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        DropdownMenuItem(
+                            text = { Text(configuration.copyLabel) },
+                            leadingIcon = { MaterialIcon(name = "content_copy", contentDescription = null) },
+                            onClick = { clipboard.setText(AnnotatedString(message.body)); menuOpen = false },
                         )
                     }
-                }
-            }
-
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                if (message.body.isNotBlank()) {
-                    DropdownMenuItem(
-                        text = { Text(configuration.copyLabel) },
-                        leadingIcon = { MaterialIcon(name = "content_copy", contentDescription = null) },
-                        onClick = { clipboard.setText(AnnotatedString(message.body)); menuOpen = false },
-                    )
-                }
-                actions.forEach { action ->
-                    DropdownMenuItem(
-                        text = { Text(action.label, color = if (action.destructive) tokens.destructive else Color.Unspecified) },
-                        leadingIcon = action.icon.takeIf { it.isNotEmpty() }?.let { icon ->
-                            { MaterialIcon(name = icon, contentDescription = null, tint = if (action.destructive) tokens.destructive else tokens.onSurface) }
-                        },
-                        onClick = { onAction(action, message); menuOpen = false },
-                    )
+                    actions.forEach { action ->
+                        DropdownMenuItem(
+                            text = { Text(action.label, color = if (action.destructive) tokens.destructive else Color.Unspecified) },
+                            leadingIcon = action.icon.takeIf { it.isNotEmpty() }?.let { icon ->
+                                { MaterialIcon(name = icon, contentDescription = null, tint = if (action.destructive) tokens.destructive else tokens.onSurface) }
+                            },
+                            onClick = { onAction(action, message); menuOpen = false },
+                        )
+                    }
                 }
             }
         }
@@ -352,9 +362,9 @@ private fun chatBubbleShape(row: ChatRow.Message): RoundedCornerShape {
 }
 
 @Composable
-private fun ChatImageGrid(images: List<ChatAttachment>, tokens: NativeUITokens, onOpen: (Int) -> Unit) {
+private fun ChatImageGrid(images: List<ChatAttachment>, tokens: NativeUITokens, onOpen: (Int) -> Unit, onLongPress: () -> Unit) {
     if (images.size == 1) {
-        ChatImageTile(images[0], tokens, Modifier.fillMaxWidth().aspectRatio((images[0].aspectRatio ?: 1f).coerceIn(0.5f, 2f))) { onOpen(0) }
+        ChatImageTile(images[0], tokens, Modifier.fillMaxWidth().aspectRatio((images[0].aspectRatio ?: 1f).coerceIn(0.5f, 2f)), onLongPress) { onOpen(0) }
         return
     }
     val shown = images.take(MAX_GRID_TILES)
@@ -364,7 +374,7 @@ private fun ChatImageGrid(images: List<ChatAttachment>, tokens: NativeUITokens, 
                 pair.forEachIndexed { column, image ->
                     val index = rowIndex * 2 + column
                     Box(Modifier.weight(1f).aspectRatio(1f)) {
-                        ChatImageTile(image, tokens, Modifier.fillMaxSize()) { onOpen(index) }
+                        ChatImageTile(image, tokens, Modifier.fillMaxSize(), onLongPress) { onOpen(index) }
                         val extra = images.size - MAX_GRID_TILES
                         if (index == MAX_GRID_TILES - 1 && extra > 0) {
                             Box(
@@ -382,8 +392,8 @@ private fun ChatImageGrid(images: List<ChatAttachment>, tokens: NativeUITokens, 
 }
 
 @Composable
-private fun ChatImageTile(image: ChatAttachment, tokens: NativeUITokens, modifier: Modifier, onOpen: () -> Unit) {
-    Box(modifier.background(tokens.outline).combinedClickableTap(onOpen)) {
+private fun ChatImageTile(image: ChatAttachment, tokens: NativeUITokens, modifier: Modifier, onLongPress: () -> Unit, onOpen: () -> Unit) {
+    Box(modifier.background(tokens.outline).combinedClickableTap(onOpen, onLongPress)) {
         AsyncImage(
             model = image.imageModel,
             contentDescription = null,
@@ -402,18 +412,30 @@ private fun ChatImageTile(image: ChatAttachment, tokens: NativeUITokens, modifie
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.combinedClickableTap(onTap: () -> Unit): Modifier =
-    combinedClickable(role = Role.Image, onClick = onTap)
+private fun Modifier.combinedClickableTap(onTap: () -> Unit, onLongPress: () -> Unit): Modifier =
+    combinedClickable(role = Role.Image, onClick = onTap, onLongClick = onLongPress)
+
+/** One grey tick once sent, two once delivered, two in the accent once read. TalkBack reads the row's status instead. */
+@Composable
+private fun ChatTick(tick: String, tokens: NativeUITokens, modifier: Modifier = Modifier) {
+    MaterialIcon(
+        name = if (tick == "sent") "done" else "done_all",
+        contentDescription = null,
+        size = 16.dp,
+        tint = if (tick == "read") tokens.primary else tokens.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
 
 @Composable
-private fun ChatFileRow(attachment: ChatAttachment, configuration: ChatRendererConfiguration, color: Color, onOpen: () -> Unit) {
+private fun ChatFileRow(attachment: ChatAttachment, configuration: ChatRendererConfiguration, color: Color, onOpen: () -> Unit, onLongPress: () -> Unit) {
     val context = LocalContext.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .heightIn(min = 56.dp)
-            .combinedClickableTap(onOpen)
+            .combinedClickableTap(onOpen, onLongPress)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {

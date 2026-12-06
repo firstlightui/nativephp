@@ -18,7 +18,8 @@ func chatMessage(
     status: String = "",
     statusLine: String = "",
     authorName: String = "",
-    attachments: [[String: Any]] = []
+    attachments: [[String: Any]] = [],
+    tick: String = ""
 ) -> [String: Any] {
     [
         "id": id,
@@ -28,6 +29,8 @@ func chatMessage(
         "sent_at": sentAt,
         "status": status,
         "status_line": statusLine,
+        "tick": tick,
+        "tick_label": tick.capitalized,
         "read_by": [String](),
         "actions": [String](),
         "photos_text": "",
@@ -269,10 +272,10 @@ final class ChatControlSnapshotTests: XCTestCase {
         return chatNode([
             chatMessage("m1", "u2", lateEvening - 30 * minute, body: "Are we still on for dinner?", authorName: "Sam"),
             chatMessage("m2", "u2", lateEvening - 29 * minute, body: "I booked the place on George St", authorName: "Sam"),
-            chatMessage("m3", "u1", lateEvening - 20 * minute, body: "Yes! See you at 7"),
-            chatMessage("m4", "u1", lateEvening + 3 * minute, body: "Here's the invoice from last time", attachments: [file]),
+            chatMessage("m3", "u1", lateEvening - 20 * minute, body: "Yes! See you at 7", status: "read", tick: "read"),
+            chatMessage("m4", "u1", lateEvening + 3 * minute, body: "Here's the invoice from last time", status: "delivered", attachments: [file], tick: "delivered"),
             chatMessage("m5", "u2", lateEvening + 5 * minute, body: "Thanks, got it", authorName: "Sam"),
-            chatMessage("m6", "u1", lateEvening + 6 * minute, body: "On my way", status: "read", statusLine: "Read"),
+            chatMessage("m6", "u1", lateEvening + 6 * minute, body: "On my way", status: "sent", statusLine: "Sent", tick: "sent"),
             chatMessage("m7", "u1", lateEvening + 7 * minute, body: "Running 5 minutes late", status: "failed"),
         ], extra: ["typing_text": "Sam is typing", "not_sent_label": "Not sent", "retry_label": "Try again"])
     }

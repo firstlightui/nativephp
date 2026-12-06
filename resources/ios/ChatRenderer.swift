@@ -36,6 +36,9 @@ struct ChatMessage: Equatable, Identifiable {
     let sentAt: Int64
     let status: String
     let statusLine: String
+    /// "sent", "delivered" or "read" when the chat draws ticks, else empty.
+    let tick: String
+    let tickLabel: String
     let readBy: [String]
     let actions: [String]
     let photosText: String
@@ -128,6 +131,8 @@ struct ChatRendererConfiguration: Equatable {
                 sentAt: (item["sent_at"] as? NSNumber)?.int64Value ?? 0,
                 status: item.string("status"),
                 statusLine: item.string("status_line"),
+                tick: item.string("tick"),
+                tickLabel: item.string("tick_label"),
                 readBy: item["read_by"] as? [String] ?? [],
                 actions: item["actions"] as? [String] ?? [],
                 photosText: item.string("photos_text"),
