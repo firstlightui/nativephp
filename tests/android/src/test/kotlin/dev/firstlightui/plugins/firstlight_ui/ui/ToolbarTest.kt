@@ -103,6 +103,27 @@ class ToolbarContractTest {
         assertFalse(root("native_root_tabs", hidden = true).showsTabBar())
         assertFalse(root("native_root_stack", hidden = false).showsTabBar())
     }
+
+    @Test
+    fun `a screen pushed inside a tab has no tab bar to clear, unless the tabs stay on push`() {
+        fun tabs(uri: String, depth: Int, extra: Map<String, Any> = emptyMap()) = NativeUINode(
+            id = 0,
+            type = "native_root_tabs",
+            props = GenericProps(mapOf("current_uri" to uri, "stack_depth" to depth) + extra),
+            children = listOf(
+                NativeUINode(id = 1, type = "bottom_nav_item", props = GenericProps(mapOf("id" to "home", "url" to "/home", "active" to true))),
+                NativeUINode(id = 2, type = "bottom_nav_item", props = GenericProps(mapOf("id" to "tasks", "url" to "/tasks"))),
+            ),
+        )
+
+        assertTrue(tabs("/home?tab=mine", depth = 1).showsTabBar())
+        assertFalse(tabs("/messages", depth = 2).showsTabBar())
+        assertTrue(tabs("/messages", depth = 2, mapOf("hide_on_push" to false)).showsTabBar())
+        assertTrue(tabs("/messages", depth = 2, mapOf("show_tab_bar" to true)).showsTabBar())
+        // A tab whose root sits deeper, as after a cold deep link, is a root at that depth.
+        assertTrue(tabs("/messages", depth = 2).showsTabBar(tabRootDepth = 2))
+        assertEquals("home", tabs("/messages", depth = 2).activeTabKey())
+    }
 }
 
 class ToolbarScreenshotTest {

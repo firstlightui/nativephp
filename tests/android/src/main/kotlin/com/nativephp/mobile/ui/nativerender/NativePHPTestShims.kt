@@ -5,6 +5,7 @@ class GenericProps(private val values: Map<String, Any> = emptyMap()) {
     fun getBool(key: String, default: Boolean = false): Boolean = values[key] as? Boolean ?: default
     fun getInt(key: String, default: Int = 0): Int = (values[key] as? Number)?.toInt() ?: default
     fun getFloat(key: String, default: Float = 0f): Float = (values[key] as? Number)?.toFloat() ?: default
+    fun has(key: String): Boolean = values.containsKey(key)
     fun getCallbackId(key: String): Int = (values[key] as? Number)?.toInt() ?: 0
 
     @Suppress("UNCHECKED_CAST")

@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - On Android a List no longer ends under the screen's Toolbar. A list too short to scroll left its last row under the toolbar, which only hides as a list scrolls.
+- On Android a Toolbar on a screen pushed inside a tab sits 16dp above the bottom, not 96dp. mobile-air hides the tab bar on pushed screens, so the toolbar floated over empty space where it had been.
 
 ## 1.3.0-beta4 - 2026-12-04
 
