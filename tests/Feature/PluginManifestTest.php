@@ -155,8 +155,8 @@ it('registers the production component catalogue with canonical renderers', func
             'type' => 'firstlight.list',
             'element' => 'FirstlightUI\\Elements\\ListContainer',
             'blade' => 'FirstlightUI\\Components\\ListContainer',
-            'android_renderer' => 'com.nativephp.plugins.native_ui.ui.ListRenderer',
-            'ios_renderer' => 'NativeUIListRenderer',
+            'android_renderer' => 'dev.firstlightui.plugins.firstlight_ui.ui.FirstlightListRenderer',
+            'ios_renderer' => 'FirstlightListRenderer',
             'self_closing' => false,
             'adapter' => [
                 'package' => 'nativephp/mobile-ui',

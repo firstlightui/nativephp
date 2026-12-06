@@ -67,7 +67,38 @@ class ListContainer extends \Native\Mobile\UI\Elements\NativeList
             }
         }
 
+        foreach (['content-inset-bottom', 'contentInsetBottom'] as $attribute) {
+            if (array_key_exists($attribute, $attrs) && $attrs[$attribute] !== null) {
+                if (! is_int($attrs[$attribute]) && ! is_float($attrs[$attribute])) {
+                    throw new InvalidArgumentException(
+                        'Firstlight List `content-inset-bottom` must be a number; bind it, as in `:content-inset-bottom="64"`.'
+                    );
+                }
+
+                $this->contentInsetBottom($attrs[$attribute]);
+            }
+        }
+
         parent::applyAttributes($attrs);
+    }
+
+    /**
+     * Space after the last row, inside the scroll view, in points on iOS and
+     * dp on Android: rows still scroll under a floating action, and the end
+     * of the list stops above it, whether or not the list scrolls. On
+     * Android the list also clears a Firstlight Toolbar on its own.
+     */
+    public function contentInsetBottom(int|float $points): static
+    {
+        if (! is_finite((float) $points) || $points < 0) {
+            throw new InvalidArgumentException(
+                'Firstlight List `content-inset-bottom` must be a finite number of points, 0 or more.'
+            );
+        }
+
+        $this->listProps['content_inset_bottom'] = (float) $points;
+
+        return $this;
     }
 
     protected function resolveProps(CallbackRegistry $registry): array

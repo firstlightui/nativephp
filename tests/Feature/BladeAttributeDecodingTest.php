@@ -131,6 +131,15 @@ it('publishes the documented list pagination callback through Blade', function (
     expect($tree['props']['on_end_reached'])->toBeInt()->toBeGreaterThan(0);
 });
 
+it('publishes a bound bottom content inset through Blade', function () {
+    $tree = renderFirstlightBladeTree(
+        '<firstlight:list :content-inset-bottom="$inset"><firstlight:list-item headline="Issue" @press="openIssue" /></firstlight:list>',
+        ['inset' => 64],
+    );
+
+    expect($tree['props']['content_inset_bottom'])->toBe(64.0);
+});
+
 it('keeps upstream unknown-tag diagnostics inside Firstlight containers', function () {
     renderFirstlightBladeTree('<firstlight:list><missing-control /></firstlight:list>', []);
 })->throws(\Native\Mobile\Edge\Exceptions\UnknownElementException::class, 'missing-control');

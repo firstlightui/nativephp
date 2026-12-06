@@ -41,6 +41,7 @@ accepted.
 | `separator` | `bool` | Shows native dividers between rows. Defaults to `false`. |
 | `plain` | `bool` | When sections are present, keeps flat rows with sticky headers instead of grouped inset cards. Defaults to `false`. |
 | `shows-indicators` | `bool` | Controls native scroll indicator visibility. Defaults to upstream platform behaviour when omitted. |
+| `content-inset-bottom` | `int\|float` | Space after the last row, inside the scroll view, in points on iOS and dp on Android. Rows still scroll under a floating action, and the end of the list stops above it. Bind it, as in `:content-inset-bottom="60"`. Defaults to `0`. |
 | `class` | `string` | External EDGE layout utilities. |
 
 ## Events
@@ -66,11 +67,29 @@ see [Destroy list items](../how-to/destroy-list-items.md).
   rows, render List Items in Mobile UI's `native:virtual-list`; see
   [Build a large list screen](../how-to/build-a-large-list-screen.md).
 
+## Floating actions
+
+On Android a List keeps its end clear of a [Toolbar](toolbar.md) on the same
+screen by itself, so the last row is never under the toolbar, even when the list
+is too short to scroll. Anything else that floats over a list, such as your own
+floating button, needs `content-inset-bottom` set to its height plus its
+distance from the bottom edge:
+
+```blade
+<firstlight:list class="w-full flex-1" :content-inset-bottom="60">
+    ...
+</firstlight:list>
+```
+
+Padding outside the list instead stops the scroll view above the action, which
+slices whichever row is at that edge while the list is not at its end.
+
 ## Platform expression
 
 List delegates scrolling, separators, grouped section chrome, pull-to-refresh,
 and end-reached detection to the official Mobile UI list renderer on both
-platforms while retaining Firstlight List Item rows.
+platforms while retaining Firstlight List Item rows. Firstlight adds the bottom
+content inset: a content margin on iOS, and a trailing spacer row on Android.
 
 ## Adapter note
 

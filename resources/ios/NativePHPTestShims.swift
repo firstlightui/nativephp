@@ -80,6 +80,12 @@ final class GenericProps: Equatable {
         (map[key] as? Int) ?? defaultValue
     }
 
+    func getFloat(_ key: String, default defaultValue: Float = 0) -> Float {
+        if let number = map[key] as? Float { return number }
+        if let number = map[key] as? NSNumber { return number.floatValue }
+        return defaultValue
+    }
+
     func getCallbackId(_ key: String) -> Int {
         if let value = map[key] as? Int { return value }
         if let value = map[key] as? NSNumber { return value.intValue }
@@ -305,6 +311,18 @@ struct NativeUIButtonRenderer: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(node.props.getBool("disabled") || node.props.getBool("loading"))
+    }
+}
+
+// Mobile UI's List, reduced to what Firstlight's List renderer wraps: a SwiftUI
+// List of the node's rows, which takes the content margins applied around it.
+struct NativeUIListRenderer: View {
+    let node: NativeUINode
+
+    var body: some View {
+        List(node.children) { child in
+            Text(child.props.getString("headline"))
+        }
     }
 }
 

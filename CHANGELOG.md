@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- List's `content-inset-bottom` keeps space after the last row, inside the scroll view, so rows still scroll under a floating action and the end of the list stops above it. See [List](https://firstlightui.dev/docs/components/list#floating-actions).
+
+### Fixed
+
+- On Android a List no longer ends under the screen's Toolbar. A list too short to scroll left its last row under the toolbar, which only hides as a list scrolls.
+
 ## 1.3.0-beta4 - 2026-12-04
 
 ### Fixed

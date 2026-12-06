@@ -82,6 +82,22 @@ it('publishes stable defaults for an ordinary vertical list', function () {
     expect($tree['props'] ?? [])->toBe([]);
 });
 
+it('publishes the bottom content inset in points', function () {
+    expect(collectList(['content-inset-bottom' => 64], [makeListItem('Account')])['props'])
+        ->toBe(['content_inset_bottom' => 64.0])
+        ->and(ListContainer::make(makeListItem('Account'))->contentInsetBottom(12.5))
+        ->toBeInstanceOf(ListContainer::class);
+});
+
+it('rejects a bottom content inset that is not a number of points', function (mixed $value, string $message) {
+    expect(fn () => collectList(['content-inset-bottom' => $value], [makeListItem('Account')]))
+        ->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'unbound string' => ['64', 'bind it'],
+    'negative' => [-1, '0 or more'],
+    'infinite' => [INF, '0 or more'],
+]);
+
 it('rejects horizontal layout outside the Firstlight contract', function () {
     collectList(['horizontal' => true], [makeListItem('Account')]);
 })->throws(InvalidArgumentException::class, 'does not support `horizontal`');
@@ -147,8 +163,8 @@ it('declares an exact nativephp mobile ui adapter mapping', function () {
         'type' => 'firstlight.list',
         'element' => 'FirstlightUI\\Elements\\ListContainer',
         'blade' => 'FirstlightUI\\Components\\ListContainer',
-        'android_renderer' => 'com.nativephp.plugins.native_ui.ui.ListRenderer',
-        'ios_renderer' => 'NativeUIListRenderer',
+        'android_renderer' => 'dev.firstlightui.plugins.firstlight_ui.ui.FirstlightListRenderer',
+        'ios_renderer' => 'FirstlightListRenderer',
         'self_closing' => false,
         'adapter' => [
             'package' => 'nativephp/mobile-ui',
