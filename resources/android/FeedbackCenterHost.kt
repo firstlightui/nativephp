@@ -195,7 +195,6 @@ internal fun FirstlightFeedbackCenterHost(
                 if (current != null) {
                     BoxWithConstraints {
                         val actionOnNewLine = FeedbackCenterRenderingPolicy.actionOnNewLine(
-                            maxWidthDp = maxWidth.value.toInt(),
                             fontScale = LocalDensity.current.fontScale,
                         )
                         FirstlightFeedbackCenterControl(

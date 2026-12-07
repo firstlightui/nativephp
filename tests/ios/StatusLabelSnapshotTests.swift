@@ -93,6 +93,20 @@ final class StatusLabelSnapshotTests: XCTestCase {
         }
     }
 
+    func testLowContrastTonesKeepTheThemeOnColourAndDeepenTheBackground() {
+        // White on emerald-600 and amber-600 is under 4.5:1; red-700 passes as authored.
+        for hex in [0x059669, 0xD97706, 0xB91C1C] {
+            let background = UIColor(
+                red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1
+            )
+            let colours = statusLabelContrastSafe(background: background, foreground: .white)
+            XCTAssertEqual(statusLabelContrastRatio(colours.foreground, .white), 1, accuracy: 0.0001)
+            XCTAssertGreaterThanOrEqual(statusLabelContrastRatio(colours.foreground, colours.background), 4.5)
+            if hex == 0xB91C1C { XCTAssertEqual(colours.background, background) }
+        }
+    }
+
     func testControlKeepsStaticTextSemanticsAndFullAccessibleName() {
         let control = FirstlightStatusLabelControl(
             label: "Awaiting review",

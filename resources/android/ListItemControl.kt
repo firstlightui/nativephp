@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -113,6 +114,13 @@ enum class FirstlightListItemTrailingType(val wireName: String) {
 }
 
 val FIRSTLIGHT_LIST_ITEM_MINIMUM_TARGET: Dp = 48.dp
+
+/**
+ * True inside a Firstlight List, whose rows paint the surface colour as before. Elsewhere a
+ * row paints no container, as on iOS, so a rounded parent's background and corners show
+ * through: Compose layouts don't clip their children to rounded corners.
+ */
+internal val LocalFirstlightListRow = staticCompositionLocalOf { false }
 const val FIRSTLIGHT_LIST_ITEM_LEADING_CONTENT_DECORATIVE = true
 const val FIRSTLIGHT_LIST_ITEM_TRAILING_CONTENT_DECORATIVE = true
 
@@ -149,7 +157,7 @@ fun FirstlightListItemControl(
         if (configuration.actionEvent(callbackId) != null) onAction(callbackId)
     }
     if (!configuration.enabled || (configuration.leadingActions + configuration.trailingActions).isEmpty()) {
-        FirstlightListItemContent(configuration, tokens, onPress, modifier, activate)
+        FirstlightListItemContent(configuration, tokens, onPress, modifier, activate, opaque = false)
         return
     }
 
@@ -236,6 +244,8 @@ fun FirstlightListItemControl(
                     },
                 ),
             onAction = activate,
+            // Revealed actions sit under the row, so it covers them while it moves.
+            opaque = offset != 0f || animatedOffset != 0f,
         )
     }
 }
@@ -247,6 +257,7 @@ private fun FirstlightListItemContent(
     onPress: () -> Unit,
     modifier: Modifier,
     onAction: (Int) -> Unit,
+    opaque: Boolean,
 ) {
     val description = firstlightListItemDescription(
         headline = listOf(
@@ -330,7 +341,8 @@ private fun FirstlightListItemContent(
         .alpha(if (configuration.disabled) 0.5f else 1f)
 
     Box(modifier = rowModifier) {
-        FirstlightListItemRow(configuration, tokens, isDark)
+        val containerColor = if (opaque || LocalFirstlightListRow.current) tokens.surface else Color.Transparent
+        FirstlightListItemRow(configuration, tokens, isDark, containerColor)
         if (hasMenu) {
             val density = LocalDensity.current
             DropdownMenu(
@@ -376,6 +388,7 @@ private fun FirstlightListItemRow(
     configuration: ListItemRendererConfiguration,
     tokens: NativeUITokens,
     isDark: Boolean,
+    containerColor: Color,
 ) {
     // At large text a trailing status or text squeezes the supporting line until words break
     // mid-word, so it moves under the supporting text instead.
@@ -409,7 +422,7 @@ private fun FirstlightListItemRow(
         leadingContent = firstlightListItemLeadingContent(configuration, tokens),
         trailingContent = if (stackedStatus) null else firstlightListItemTrailingContent(configuration, tokens, isDark),
         colors = ListItemDefaults.colors(
-            containerColor = tokens.surface,
+            containerColor = containerColor,
             headlineColor = if (configuration.state == "provisional") tokens.onSurfaceVariant else tokens.onSurface,
             supportingColor = tokens.onSurfaceVariant,
             leadingIconColor = firstlightListItemIconColor(

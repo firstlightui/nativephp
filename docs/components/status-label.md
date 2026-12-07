@@ -72,7 +72,7 @@ The visible `label` is the accessible name by default. `a11y-label` replaces tha
 
 The optional icon is decorative and silent to VoiceOver and TalkBack. It uses the same contrast-checked tone foreground as the text in light and dark appearances; it never replaces the required label. Leading placement follows the native layout direction.
 
-Text follows Dynamic Type on iOS and system font scaling on Android. Long labels and accessibility sizes expand or wrap rather than truncating their meaning. Semantic theme colours are checked at render time; when a customised foreground and background are below 4.5:1 contrast, Firstlight uses whichever of black or white has the stronger ratio.
+Text follows Dynamic Type on iOS and system font scaling on Android. Long labels and accessibility sizes expand or wrap rather than truncating their meaning. Semantic theme colours are checked at render time. When a customised foreground and background are below 4.5:1 contrast, Firstlight keeps the theme's text colour and deepens the darker colour of the pair until it reaches 4.5:1, so white-on-colour themes keep white text on every tone.
 
 ## Validation and failure behaviour
 

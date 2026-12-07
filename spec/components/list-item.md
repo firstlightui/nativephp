@@ -216,7 +216,10 @@ nesting a second target inside the row.
   or symbol, native pressed and disabled behaviour, and a 44-point minimum.
 - Android uses Material 3 `ListItem` inside one enabled-aware clickable surface,
   with native headline/supporting typography, content slots, ripple and disabled
-  semantics, and a 48-dp minimum.
+  semantics, and a 48-dp minimum. Outside a Firstlight List the row's container
+  is transparent, as on iOS, because Compose layouts do not clip children to a
+  parent's rounded corners; inside one it paints `surface`. A row with swipe
+  actions paints `surface` while it is dragged open, to cover the actions.
 
 Swipe presentation belongs to the paired List Item controls: SwiftUI
 `swipeActions(allowsFullSwipe: false)` on the row root (also exposing VoiceOver

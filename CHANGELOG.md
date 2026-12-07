@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- On Android a Checkbox's helper text lines up with its label. It started 16dp further in.
+- On Android a List Item outside a List paints no background of its own, as on iOS, so a rounded card holding List Items keeps its rounded corners. Inside a List rows keep the theme's surface colour.
+- On Android, Transient Feedback is a Material snackbar on the inverse surface with its action beside the message, such as "BUPA received   Undo ✕" on one line. Success and danger feedback were filled tone-coloured blocks with the action on a second line on every phone. The icon keeps the tone's colour; warning keeps its warning colours.
+- Status Label, List Item status, Badge, Callout and warning feedback keep the theme's text colour on every tone. When a tone's colour and its on-colour are under 4.5:1, Firstlight now deepens the colour instead of switching that one tone's text to black, which mixed black and white text across tones.
+
 ## 1.3.0-beta6 - 2026-12-06
 
 ### Added

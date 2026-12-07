@@ -430,7 +430,7 @@ class FeedbackCenterSemanticsTest {
         runOnIdle {
             assertEquals("Updated visible copy", runtime.visible?.message)
             assertEquals(FeedbackCenterTone.Danger, runtime.visible?.tone)
-            assertEquals(FeedbackCenterToneColorRole.Destructive, FeedbackCenterRenderingPolicy(runtime.visible!!.tone).colorRole)
+            assertEquals(FeedbackCenterToneColorRole.InverseSurface, FeedbackCenterRenderingPolicy(runtime.visible!!.tone).colorRole)
             assertEquals(151, runtime.visible?.actionCallback)
             assertEquals(161, runtime.visible?.manualCallback)
         }
@@ -813,61 +813,31 @@ class FeedbackCenterSemanticsTest {
     }
 
     @Test
-    fun `rendering policy uses semantic tone and reflows constrained or scaled layouts`() {
+    fun `rendering policy keeps a Material snackbar and reflows only large text`() {
         assertEquals(FeedbackCenterToneColorRole.InverseSurface, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Default).colorRole)
-        assertEquals(FeedbackCenterToneColorRole.Success, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Success).colorRole)
+        assertEquals(FeedbackCenterToneColorRole.InverseSurface, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Success).colorRole)
         assertEquals(FeedbackCenterToneColorRole.Warning, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Warning).colorRole)
-        assertEquals(FeedbackCenterToneColorRole.Destructive, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Danger).colorRole)
-        assertTrue(FeedbackCenterRenderingPolicy.actionOnNewLine(maxWidthDp = 360, fontScale = 1f))
-        assertTrue(FeedbackCenterRenderingPolicy.actionOnNewLine(maxWidthDp = 600, fontScale = 2f))
-        assertFalse(FeedbackCenterRenderingPolicy.actionOnNewLine(maxWidthDp = 600, fontScale = 1f))
+        assertEquals(FeedbackCenterToneColorRole.InverseSurface, FeedbackCenterRenderingPolicy(FeedbackCenterTone.Danger).colorRole)
+        assertFalse(FeedbackCenterRenderingPolicy.actionOnNewLine(fontScale = 1f))
+        assertTrue(FeedbackCenterRenderingPolicy.actionOnNewLine(fontScale = 2f))
     }
 
     @Test
-    fun `semantic tones use Native UI color pairs`() {
-        val scheme = lightColorScheme(tertiaryContainer = Color(0xFFFFD8E4))
-        val tokens = NativeUITokens.fallback.copy(
-            success = Color(0xFF15803D),
-            onSuccess = Color.White,
-            accent = Color(0xFFB45309),
-            onAccent = Color.Black,
-            destructive = Color(0xFFB91C1C),
-            onDestructive = Color.White,
-        )
-
+    fun `success and danger use the inverse surface with a tone icon`() {
+        val scheme = lightColorScheme()
+        listOf(
+            FeedbackCenterTone.Success to NativeUITheme.dark.success,
+            FeedbackCenterTone.Danger to NativeUITheme.dark.destructive,
+        ).forEach { (tone, accent) ->
+            val colors = feedbackCenterColors(tone, scheme, NativeUITheme.light)
+            assertEquals(scheme.inverseSurface, colors.container)
+            assertEquals(scheme.inverseOnSurface, colors.content)
+            assertEquals(scheme.inversePrimary, colors.action)
+            assertEquals(accent, colors.accent)
+        }
         assertEquals(
-            FeedbackCenterColors(
-                container = tokens.success,
-                content = tokens.onSuccess,
-                action = tokens.onSuccess,
-                dismiss = tokens.onSuccess,
-                accent = tokens.onSuccess,
-            ),
-            feedbackCenterColors(FeedbackCenterTone.Success, scheme, tokens),
-        )
-        assertEquals(
-            FeedbackCenterColors(
-                container = Color(0xFFB45309),
-                content = Color.White,
-                action = Color.White,
-                dismiss = Color.White,
-                accent = Color.White,
-            ),
-            feedbackCenterColors(FeedbackCenterTone.Warning, scheme, tokens),
-        )
-        assertEquals(
-            FeedbackCenterColors(
-                container = tokens.destructive,
-                content = tokens.onDestructive,
-                action = tokens.onDestructive,
-                dismiss = tokens.onDestructive,
-                accent = tokens.onDestructive,
-            ),
-            feedbackCenterColors(FeedbackCenterTone.Danger, scheme, tokens),
-        )
-        assertEquals(
-            NativeUITheme.dark.success,
-            feedbackCenterColors(FeedbackCenterTone.Success, darkColorScheme(), NativeUITheme.dark).container,
+            NativeUITheme.light.success,
+            feedbackCenterColors(FeedbackCenterTone.Success, darkColorScheme(), NativeUITheme.dark, isDark = true).accent,
         )
     }
 

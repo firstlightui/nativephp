@@ -26,6 +26,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -68,26 +69,24 @@ class FeedbackCenterAnnouncementState {
 
 enum class FeedbackCenterToneColorRole {
     InverseSurface,
-    Success,
     Warning,
-    Destructive,
 }
 
 data class FeedbackCenterRenderingPolicy(val tone: FeedbackCenterTone) {
     val colorRole: FeedbackCenterToneColorRole = when (tone) {
-        FeedbackCenterTone.Default -> FeedbackCenterToneColorRole.InverseSurface
-        FeedbackCenterTone.Success -> FeedbackCenterToneColorRole.Success
+        // A Material snackbar is an inverse surface whatever it reports, as iOS keeps one
+        // neutral material; the tone shows in the icon's shape and colour. Warning keeps the
+        // shared warning surface on both platforms.
         FeedbackCenterTone.Warning -> FeedbackCenterToneColorRole.Warning
-        FeedbackCenterTone.Danger -> FeedbackCenterToneColorRole.Destructive
+        else -> FeedbackCenterToneColorRole.InverseSurface
     }
     val iconTestTag: String = "firstlight-feedback-tone-${tone.wireName}"
 
     companion object {
-        const val ConstrainedWidthDp = 480
         const val ReflowFontScale = 1.5f
 
-        fun actionOnNewLine(maxWidthDp: Int, fontScale: Float): Boolean =
-            maxWidthDp < ConstrainedWidthDp || fontScale >= ReflowFontScale
+        /** The action sits beside the message, which wraps, until large text needs the room. */
+        fun actionOnNewLine(fontScale: Float): Boolean = fontScale >= ReflowFontScale
 
         /**
          * The tab bar NativePHP draws inside the content this host wraps: Material's 80 dp
@@ -132,33 +131,31 @@ internal fun feedbackCenterColors(
 ): FeedbackCenterColors {
     val warning = resolveStatusLabelTokenColors(tokens, StatusLabelTone.Warning, warningColors, isDark)
     return when (FeedbackCenterRenderingPolicy(tone).colorRole) {
-        FeedbackCenterToneColorRole.InverseSurface -> FeedbackCenterColors(
-            container = scheme.inverseSurface,
-            content = scheme.inverseOnSurface,
-            action = scheme.inversePrimary,
-            dismiss = scheme.inverseOnSurface,
-            accent = scheme.inversePrimary,
-        )
-        FeedbackCenterToneColorRole.Success -> FeedbackCenterColors(
-            container = tokens.success,
-            content = tokens.onSuccess,
-            action = tokens.onSuccess,
-            dismiss = tokens.onSuccess,
-            accent = tokens.onSuccess,
-        )
+        FeedbackCenterToneColorRole.InverseSurface -> {
+            // The inverse surface takes the opposite appearance's tone colour, which is
+            // made for that background; an icon below 3:1 falls back to the text colour.
+            val inverse = if (isDark) NativeUITheme.light else NativeUITheme.dark
+            val toneColor = when (tone) {
+                FeedbackCenterTone.Success -> inverse.success
+                FeedbackCenterTone.Danger -> inverse.destructive
+                else -> scheme.inversePrimary
+            }
+            FeedbackCenterColors(
+                container = scheme.inverseSurface,
+                content = scheme.inverseOnSurface,
+                action = scheme.inversePrimary,
+                dismiss = scheme.inverseOnSurface,
+                accent = toneColor.takeIf {
+                    statusLabelContrastRatio(it.compositeOver(scheme.inverseSurface), scheme.inverseSurface) >= 3f
+                } ?: scheme.inverseOnSurface,
+            )
+        }
         FeedbackCenterToneColorRole.Warning -> FeedbackCenterColors(
             container = warning.background,
             content = warning.foreground,
             action = warning.foreground,
             dismiss = warning.foreground,
             accent = warning.foreground,
-        )
-        FeedbackCenterToneColorRole.Destructive -> FeedbackCenterColors(
-            container = tokens.destructive,
-            content = tokens.onDestructive,
-            action = tokens.onDestructive,
-            dismiss = tokens.onDestructive,
-            accent = tokens.onDestructive,
         )
     }
 }

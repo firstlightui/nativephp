@@ -1,6 +1,7 @@
 package dev.firstlightui.plugins.firstlight_ui.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.nativephp.mobile.ui.nativerender.GenericProps
@@ -22,7 +23,9 @@ object FirstlightListRenderer {
         val toolbarShown = FirstlightToolbarRegistry.current != null
         // Nodes compare by identity, so copy only when the inputs change.
         val drawn = remember(node, toolbarShown) { firstlightListWithEndInset(node, toolbarShown) }
-        com.nativephp.plugins.native_ui.ui.ListRenderer.Render(drawn, modifier)
+        CompositionLocalProvider(LocalFirstlightListRow provides true) {
+            com.nativephp.plugins.native_ui.ui.ListRenderer.Render(drawn, modifier)
+        }
     }
 }
 

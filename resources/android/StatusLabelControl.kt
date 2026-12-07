@@ -80,14 +80,42 @@ internal fun resolveStatusLabelTokenColors(
     }
     val background = candidateBackground.compositeOver(tokens.surface).copy(alpha = 1f)
     val preferredForeground = candidateForeground.compositeOver(background).copy(alpha = 1f)
-    val foreground = preferredForeground.takeIf {
-        statusLabelContrastRatio(it, background) >= 4.5f
-    } ?: listOf(Color.Black, Color.White).maxBy {
-        statusLabelContrastRatio(it, background)
-    }
 
-    return StatusLabelTokenColors(background, foreground)
+    return statusLabelContrastSafe(background, preferredForeground)
 }
+
+/**
+ * Keeps the theme's on-colour as the text colour, so every tone reads the same way, and
+ * deepens the pair until it reaches 4.5:1: the darker colour moves towards black, or,
+ * when black can't reach it, the lighter towards white. Swapping the text to black or
+ * white instead mixed black and white text across tones.
+ */
+internal fun statusLabelContrastSafe(background: Color, foreground: Color): StatusLabelTokenColors {
+    if (statusLabelContrastRatio(foreground, background) >= 4.5f) return StatusLabelTokenColors(background, foreground)
+    val backgroundIsDarker = background.luminance() <= foreground.luminance()
+    for ((target, movesBackground) in listOf(Color.Black to backgroundIsDarker, Color.White to !backgroundIsDarker)) {
+        for (step in 1..20) {
+            val fraction = step / 20f
+            val pair = if (movesBackground) {
+                StatusLabelTokenColors(lerp(background, target, fraction), foreground)
+            } else {
+                StatusLabelTokenColors(background, lerp(foreground, target, fraction))
+            }
+            if (statusLabelContrastRatio(pair.foreground, pair.background) >= 4.5f) return pair
+        }
+    }
+    return StatusLabelTokenColors(
+        background,
+        listOf(Color.Black, Color.White).maxBy { statusLabelContrastRatio(it, background) },
+    )
+}
+
+/** An sRGB mix, matching iOS, of two opaque colours. */
+private fun lerp(start: Color, stop: Color, fraction: Float) = Color(
+    red = start.red + (stop.red - start.red) * fraction,
+    green = start.green + (stop.green - start.green) * fraction,
+    blue = start.blue + (stop.blue - start.blue) * fraction,
+)
 
 internal fun firstlightStatusLabelDescription(
     label: String,

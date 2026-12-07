@@ -128,6 +128,24 @@ class StatusLabelContractTest {
     }
 
     @Test
+    fun `low contrast tones keep the theme on-colour and deepen the background`() {
+        // White on emerald-600 and amber-600 is under 4.5:1; red-700 passes as authored.
+        val white = androidx.compose.ui.graphics.Color.White
+        val tokens = NativeUITheme.light.copy(
+            surface = white,
+            success = androidx.compose.ui.graphics.Color(0xFF059669), onSuccess = white,
+            destructive = androidx.compose.ui.graphics.Color(0xFFB91C1C), onDestructive = white,
+        )
+        val warning = FirstlightWarningColors(light = "#D97706", onLight = "#FFFFFF")
+        listOf(StatusLabelTone.Success, StatusLabelTone.Warning, StatusLabelTone.Danger).forEach { tone ->
+            val colours = resolveStatusLabelTokenColors(tokens, tone, warning, isDark = false)
+            assertEquals("$tone text", white, colours.foreground)
+            assertTrue("$tone contrast", statusLabelContrastRatio(colours.foreground, colours.background) >= 4.5f)
+        }
+        assertEquals(tokens.destructive, resolveStatusLabelTokenColors(tokens, StatusLabelTone.Danger).background)
+    }
+
+    @Test
     fun `screen reader text uses the override and supplementary hint`() {
         assertEquals(
             "Referral status: awaiting review. Updated by the referrals team",

@@ -75,15 +75,44 @@ struct FirstlightStatusLabelTokens {
             over: background,
             traits: traits
         )
-        let foreground = statusLabelContrastRatio(preferred, background) >= 4.5
-            ? preferred
-            : [UIColor.black, .white].max {
-                statusLabelContrastRatio($0, background)
-                    < statusLabelContrastRatio($1, background)
-            }!
-
-        return Self(background: background, foreground: foreground)
+        return statusLabelContrastSafe(background: background, foreground: preferred)
     }
+}
+
+/// Keeps the theme's on-colour as the text colour, so every tone reads the same way, and
+/// deepens the pair until it reaches 4.5:1: the darker colour moves towards black, or, when
+/// black can't reach it, the lighter towards white. Swapping the text to black or white
+/// instead mixed black and white text across tones.
+func statusLabelContrastSafe(background: UIColor, foreground: UIColor) -> FirstlightStatusLabelTokens {
+    if statusLabelContrastRatio(foreground, background) >= 4.5 {
+        return FirstlightStatusLabelTokens(background: background, foreground: foreground)
+    }
+    let backgroundIsDarker = statusLabelRelativeLuminance(background) <= statusLabelRelativeLuminance(foreground)
+    for (target, movesBackground) in [(UIColor.black, backgroundIsDarker), (UIColor.white, !backgroundIsDarker)] {
+        for step in 1...20 {
+            let fraction = CGFloat(step) / 20
+            let pair = movesBackground
+                ? FirstlightStatusLabelTokens(background: statusLabelMix(background, target, fraction), foreground: foreground)
+                : FirstlightStatusLabelTokens(background: background, foreground: statusLabelMix(foreground, target, fraction))
+            if statusLabelContrastRatio(pair.foreground, pair.background) >= 4.5 { return pair }
+        }
+    }
+    let fallback = [UIColor.black, .white].max {
+        statusLabelContrastRatio($0, background) < statusLabelContrastRatio($1, background)
+    }!
+    return FirstlightStatusLabelTokens(background: background, foreground: fallback)
+}
+
+/// An sRGB mix, matching Android, of two opaque colours.
+private func statusLabelMix(_ start: UIColor, _ stop: UIColor, _ fraction: CGFloat) -> UIColor {
+    let a = statusLabelRGBA(start)
+    let b = statusLabelRGBA(stop)
+    return UIColor(
+        red: a.red + (b.red - a.red) * fraction,
+        green: a.green + (b.green - a.green) * fraction,
+        blue: a.blue + (b.blue - a.blue) * fraction,
+        alpha: 1
+    )
 }
 
 struct FirstlightStatusLabelControl: View {

@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,7 +44,10 @@ fun FirstlightCheckboxControl(
     // Match Stepper: disabled label and helper use the Material 0.38 disabled-content alpha.
     val fieldColor = if (disabled) tokens.onSurface.copy(alpha = 0.38f) else tokens.onSurface
 
-    Column(
+    // Material's Checkbox is a 24dp glyph when the whole row owns the toggle
+    // (onCheckedChange = null), so the label and helper share one column and
+    // therefore one leading edge, as on iOS.
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
@@ -64,27 +65,25 @@ fun FirstlightCheckboxControl(
                     semanticsError(it)
                 }
             },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Checkbox(
-                checked = value,
-                onCheckedChange = null,
-                enabled = !disabled,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = tokens.primary,
-                    uncheckedColor = firstlightInputOutline(tokens),
-                    checkmarkColor = tokens.onPrimary,
-                    disabledCheckedColor = tokens.primary.copy(alpha = 0.38f),
-                    disabledUncheckedColor = tokens.outline.copy(alpha = 0.38f),
-                ),
-                // The whole field is one TalkBack checkbox target; the visual
-                // Material control must not introduce a nested second target.
-                modifier = Modifier.clearAndSetSemantics { },
-            )
+        Checkbox(
+            checked = value,
+            onCheckedChange = null,
+            enabled = !disabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = tokens.primary,
+                uncheckedColor = firstlightInputOutline(tokens),
+                checkmarkColor = tokens.onPrimary,
+                disabledCheckedColor = tokens.primary.copy(alpha = 0.38f),
+                disabledUncheckedColor = tokens.outline.copy(alpha = 0.38f),
+            ),
+            // The whole field is one TalkBack checkbox target; the visual
+            // Material control must not introduce a nested second target.
+            modifier = Modifier.clearAndSetSemantics { },
+        )
 
+        Column {
             if (label.isNotEmpty()) {
                 Text(
                     text = if (required) "$label *" else label,
@@ -92,19 +91,18 @@ fun FirstlightCheckboxControl(
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
-        }
 
-        if (supportingText.isNotEmpty()) {
-            Text(
-                text = supportingText,
-                color = when {
-                    error.isNotEmpty() -> tokens.destructive
-                    disabled -> fieldColor
-                    else -> tokens.onSurfaceVariant
-                },
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 48.dp),
-            )
+            if (supportingText.isNotEmpty()) {
+                Text(
+                    text = supportingText,
+                    color = when {
+                        error.isNotEmpty() -> tokens.destructive
+                        disabled -> fieldColor
+                        else -> tokens.onSurfaceVariant
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }

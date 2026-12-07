@@ -6185,7 +6185,7 @@ The store is process-local memory. Process termination clears the queue; Transie
 
 Each newly visible semantic ID is announced once. Updating the same ID changes the visible content without repeating the announcement. Tone symbols are hidden from VoiceOver and TalkBack, while message text and labelled actions retain native semantics.
 
-Actions and the dismiss control meet the platform baseline of at least 44 points on iOS and 48 dp on Android. Long text wraps, controls reflow under constrained width or large text, and both platforms preserve dark mode, contrast, and right-to-left layout. Automatic timing pauses while an action or the dismiss control owns accessibility focus.
+Actions and the dismiss control meet the platform baseline of at least 44 points on iOS and 48 dp on Android. Long text wraps, controls reflow under large text, and both platforms preserve dark mode, contrast, and right-to-left layout. Automatic timing pauses while an action or the dismiss control owns accessibility focus.
 
 iOS doubles the automatic duration while VoiceOver or Switch Control is active and uses an opacity-only transition with Reduce Motion. Android passes the content type and base duration to `AccessibilityManager.getRecommendedTimeoutMillis`, available at the package's API 29 floor, and retains Material snackbar accessibility semantics.
 
@@ -6199,7 +6199,7 @@ Disabled, loading, model binding, rich content, multiple actions, icons, per-pla
 
 ## Platform behaviour
 
-iOS presents a bottom SwiftUI notice with semantic SF Symbols, native buttons, safe-area spacing, Dynamic Type, and a reduced-motion-aware transition. On iOS 26 and later the notice and its buttons are Liquid Glass, tinted for a warning; before iOS 26 the notice is a material card. Android presents a bottom Material 3 `Snackbar` with semantic tone treatment, navigation-bar and IME padding, responsive action layout, and TalkBack live-region behaviour.
+iOS presents a bottom SwiftUI notice with semantic SF Symbols, native buttons, safe-area spacing, Dynamic Type, and a reduced-motion-aware transition. On iOS 26 and later the notice and its buttons are Liquid Glass, tinted for a warning; before iOS 26 the notice is a material card. Android presents a bottom Material 3 `Snackbar` on the inverse surface with the action beside the message and a tone-coloured icon (warning keeps its warning colours), navigation-bar and IME padding, and TalkBack live-region behaviour.
 
 Both platforms own one visible item and the same FIFO/event contract. Native expression differs by platform; Firstlight guarantees behavioural parity rather than identical geometry. Held and actionable items expose a dismiss control whose visible and accessibility labels are package chrome; see [Localize chrome](../how-to/localize.md).
 
@@ -8354,7 +8354,9 @@ trailing metadata or symbol, native press and disabled behaviour, and a
 
 Android uses Material 3 `ListItem` inside one enabled-aware clickable surface,
 with Material typography, content slots, ripple and disabled semantics, and a
-48-dp minimum target.
+48-dp minimum target. As on iOS, a row paints no background of its own outside a
+List, so a rounded card around it keeps its corners; inside a List it keeps the
+theme's surface colour.
 
 The context menu is SwiftUI `.contextMenu` with `Button(role: .destructive)`
 items on iOS, and Material 3 `DropdownMenu` / `DropdownMenuItem` on Android,
@@ -9654,7 +9656,7 @@ The visible `label` is the accessible name by default. `a11y-label` replaces tha
 
 The optional icon is decorative and silent to VoiceOver and TalkBack. It uses the same contrast-checked tone foreground as the text in light and dark appearances; it never replaces the required label. Leading placement follows the native layout direction.
 
-Text follows Dynamic Type on iOS and system font scaling on Android. Long labels and accessibility sizes expand or wrap rather than truncating their meaning. Semantic theme colours are checked at render time; when a customised foreground and background are below 4.5:1 contrast, Firstlight uses whichever of black or white has the stronger ratio.
+Text follows Dynamic Type on iOS and system font scaling on Android. Long labels and accessibility sizes expand or wrap rather than truncating their meaning. Semantic theme colours are checked at render time. When a customised foreground and background are below 4.5:1 contrast, Firstlight keeps the theme's text colour and deepens the darker colour of the pair until it reaches 4.5:1, so white-on-colour themes keep white text on every tone.
 
 ## Validation and failure behaviour
 
