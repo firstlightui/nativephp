@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- On Android a List Item directly inside a `native:list` section paints the theme's surface again, as in 1.3.0-beta6. Since 1.3.0-beta7 those rows showed Mobile UI's grey grouped-section card instead. Rounded cards built from columns keep their rounded corners.
+- On Android the Transient Feedback action, such as Undo, uses the opposite appearance's primary colour on the snackbar, or the snackbar's text colour when that is under 4.5:1. It used the theme's primary, which was low contrast on the dark snackbar.
+
 ## 1.3.0-beta7 - 2026-12-07
 
 ### Fixed

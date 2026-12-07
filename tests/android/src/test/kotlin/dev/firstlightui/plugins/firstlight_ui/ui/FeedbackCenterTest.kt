@@ -823,6 +823,18 @@ class FeedbackCenterSemanticsTest {
     }
 
     @Test
+    fun `snackbar action keeps contrast on the inverse surface when inversePrimary is primary`() {
+        // Mobile UI maps inversePrimary to primary: Clinically's teal-700 on stone-900 is about 2.6:1.
+        val teal700 = Color(0xFF0F766E)
+        val scheme = lightColorScheme(primary = teal700, inversePrimary = teal700, inverseSurface = Color(0xFF1C1917))
+        val light = NativeUITheme.light.copy(primary = teal700)
+        val dark = NativeUITheme.dark.copy(primary = Color(0xFF2DD4BF))
+        val colors = feedbackCenterColors(FeedbackCenterTone.Success, scheme, light, inverseTheme = dark)
+        assertEquals(Color(0xFF2DD4BF), colors.action)
+        assertTrue(statusLabelContrastRatio(colors.action, colors.container) >= 4.5f)
+    }
+
+    @Test
     fun `success and danger use the inverse surface with a tone icon`() {
         val scheme = lightColorScheme()
         listOf(
@@ -832,7 +844,6 @@ class FeedbackCenterSemanticsTest {
             val colors = feedbackCenterColors(tone, scheme, NativeUITheme.light)
             assertEquals(scheme.inverseSurface, colors.container)
             assertEquals(scheme.inverseOnSurface, colors.content)
-            assertEquals(scheme.inversePrimary, colors.action)
             assertEquals(accent, colors.accent)
         }
         assertEquals(

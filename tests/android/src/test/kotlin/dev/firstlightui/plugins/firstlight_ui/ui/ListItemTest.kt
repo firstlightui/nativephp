@@ -50,6 +50,24 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class ListItemContractTest {
     @Test
+    fun `rows paint the surface only directly inside a list or list section`() {
+        fun item(id: Int) = NativeUINode(id = id, type = "firstlight.list-item", props = GenericProps(emptyMap()))
+        fun parent(type: String, vararg children: NativeUINode) = NativeUINode(id = 100 + children.first().id, type = type, props = GenericProps(emptyMap()), children = children.toList())
+        val root = NativeUINode(id = 1, type = "column", props = GenericProps(emptyMap()), children = listOf(
+            parent("list", parent("list_section", item(10)), item(11)),
+            parent("firstlight.list", parent("list_section", item(12))),
+            // A rounded card: the row must stay transparent so its corners show.
+            parent("column", item(13)),
+            parent("list", parent("list_section", parent("column", item(14)))),
+        ))
+        assertTrue(firstlightListItemIsListRow(root, 10))
+        assertTrue(firstlightListItemIsListRow(root, 11))
+        assertTrue(firstlightListItemIsListRow(root, 12))
+        assertFalse(firstlightListItemIsListRow(root, 13))
+        assertFalse(firstlightListItemIsListRow(root, 14))
+    }
+
+    @Test
     fun `icon colours follow semantic tones and explicit colours win`() {
         val tokens = NativeUITheme.light.copy(primary = Color.Magenta, success = Color.Green, destructive = Color.Red)
         val warning = FirstlightWarningColors(light = "#92400E", dark = "#FDE68A")

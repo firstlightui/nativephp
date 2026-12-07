@@ -116,9 +116,10 @@ enum class FirstlightListItemTrailingType(val wireName: String) {
 val FIRSTLIGHT_LIST_ITEM_MINIMUM_TARGET: Dp = 48.dp
 
 /**
- * True inside a Firstlight List, whose rows paint the surface colour as before. Elsewhere a
- * row paints no container, as on iOS, so a rounded parent's background and corners show
- * through: Compose layouts don't clip their children to rounded corners.
+ * True when the row sits directly in a List or List Section, Mobile UI's or Firstlight's, so
+ * it paints the surface colour. Elsewhere a row paints no container, as on iOS, so a rounded
+ * parent's background and corners show through: Compose layouts don't clip their children
+ * to rounded corners.
  */
 internal val LocalFirstlightListRow = staticCompositionLocalOf { false }
 const val FIRSTLIGHT_LIST_ITEM_LEADING_CONTENT_DECORATIVE = true

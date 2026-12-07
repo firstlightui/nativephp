@@ -128,22 +128,27 @@ internal fun feedbackCenterColors(
     tokens: NativeUITokens,
     warningColors: FirstlightWarningColors = FirstlightWarningColors(),
     isDark: Boolean = false,
+    inverseTheme: NativeUITokens = if (isDark) NativeUITheme.light else NativeUITheme.dark,
 ): FeedbackCenterColors {
     val warning = resolveStatusLabelTokenColors(tokens, StatusLabelTone.Warning, warningColors, isDark)
     return when (FeedbackCenterRenderingPolicy(tone).colorRole) {
         FeedbackCenterToneColorRole.InverseSurface -> {
             // The inverse surface takes the opposite appearance's tone colour, which is
             // made for that background; an icon below 3:1 falls back to the text colour.
-            val inverse = if (isDark) NativeUITheme.light else NativeUITheme.dark
+            // Mobile UI maps inversePrimary to primary, which is low contrast on the inverse
+            // surface; the opposite appearance's primary is made for it, as Material intends.
+            val action = inverseTheme.primary.takeIf {
+                statusLabelContrastRatio(it.compositeOver(scheme.inverseSurface), scheme.inverseSurface) >= 4.5f
+            } ?: scheme.inverseOnSurface
             val toneColor = when (tone) {
-                FeedbackCenterTone.Success -> inverse.success
-                FeedbackCenterTone.Danger -> inverse.destructive
-                else -> scheme.inversePrimary
+                FeedbackCenterTone.Success -> inverseTheme.success
+                FeedbackCenterTone.Danger -> inverseTheme.destructive
+                else -> action
             }
             FeedbackCenterColors(
                 container = scheme.inverseSurface,
                 content = scheme.inverseOnSurface,
-                action = scheme.inversePrimary,
+                action = action,
                 dismiss = scheme.inverseOnSurface,
                 accent = toneColor.takeIf {
                     statusLabelContrastRatio(it.compositeOver(scheme.inverseSurface), scheme.inverseSurface) >= 3f

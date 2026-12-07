@@ -8354,8 +8354,9 @@ trailing metadata or symbol, native press and disabled behaviour, and a
 
 Android uses Material 3 `ListItem` inside one enabled-aware clickable surface,
 with Material typography, content slots, ripple and disabled semantics, and a
-48-dp minimum target. As on iOS, a row paints no background of its own outside a
-List, so a rounded card around it keeps its corners; inside a List it keeps the
+48-dp minimum target. As on iOS, a row paints no background of its own unless it sits
+directly in a List or List Section, so a rounded card around it keeps its corners;
+directly in a List or List Section, Firstlight's or `native:list`, it paints the
 theme's surface colour.
 
 The context menu is SwiftUI `.contextMenu` with `Button(role: .destructive)`

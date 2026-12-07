@@ -2,6 +2,7 @@ package dev.firstlightui.plugins.firstlight_ui.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,6 +184,12 @@ object FirstlightListItemRenderer {
         val tokens = if (isSystemInDarkTheme()) NativeUITheme.dark else NativeUITheme.light
         val configuration = state.configuration
 
+        // A row directly in a list or list section is the list's row, so it paints the
+        // surface: grouped sections otherwise show Mobile UI's surfaceVariant card behind it.
+        val listRow = remember(publishedTree, node.id) {
+            publishedTree?.let { firstlightListItemIsListRow(it.root, node.id) } ?: false
+        }
+        CompositionLocalProvider(LocalFirstlightListRow provides listRow) {
         FirstlightListItemControl(
             configuration = configuration,
             tokens = tokens,
@@ -198,7 +205,20 @@ object FirstlightListItemRenderer {
             },
             modifier = modifier,
         )
+        }
     }
+}
+
+/** Whether the List Item [id] sits directly in a List or List Section, Mobile UI's or Firstlight's. */
+internal fun firstlightListItemIsListRow(root: NativeUINode, id: Int): Boolean =
+    root.firstlightListItemParent(id)?.type in setOf("list", "list_section", "firstlight.list")
+
+private fun NativeUINode.firstlightListItemParent(id: Int): NativeUINode? {
+    children.forEach { child ->
+        if (child.id == id) return this
+        child.firstlightListItemParent(id)?.let { return it }
+    }
+    return null
 }
 
 private fun NativeUINode.findFirstlightListItemNode(id: Int): NativeUINode? {
