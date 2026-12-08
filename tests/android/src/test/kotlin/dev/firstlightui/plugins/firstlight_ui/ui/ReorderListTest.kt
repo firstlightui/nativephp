@@ -147,6 +147,34 @@ class ReorderListInteractionTest {
     }
 
     @Test
+    fun `dragging a row up just past the More header lands last in the tab bar`() = runComposeUiTest {
+        val moves = mutableListOf<Triple<Int, Int, Int>>()
+        val configuration = ReorderListRendererConfiguration(reorderListNode())
+        setContent {
+            MaterialTheme {
+                FirstlightReorderListControl(
+                    configuration = configuration,
+                    sections = configuration.publishedSections,
+                    onMove = { row, section, position -> moves += Triple(row, section, position); true },
+                )
+            }
+        }
+
+        // Files is first in More; lift it over the More header only, not over Reports.
+        // The gap between Reports and Files is the header with its padding; the touch slop is
+        // spent before the drag starts.
+        val header = onNodeWithText("Files").fetchSemanticsNode().boundsInRoot.top -
+            onNodeWithText("Reports").fetchSemanticsNode().boundsInRoot.bottom
+        val slop = with(density) { 8.dp.toPx() }
+        onNodeWithTag(REORDER_LIST_HANDLE_TAG + 3, useUnmergedTree = true).performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y - header - slop), durationMillis = 400)
+        }
+        waitForIdle()
+
+        assertEquals(listOf(Triple(3, 0, 3)), moves)
+    }
+
+    @Test
     fun `TalkBack reads the place and offers every move as an action`() = runComposeUiTest {
         val moves = mutableListOf<Triple<Int, Int, Int>>()
         val configuration = ReorderListRendererConfiguration(reorderListNode())

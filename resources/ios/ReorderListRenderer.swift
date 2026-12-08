@@ -100,48 +100,6 @@ struct ReorderListRendererConfiguration: Equatable {
     }
 }
 
-/// A flat entry of the drawn list: section headers are rows too, so items can be dragged
-/// across them with one `onMove`.
-enum ReorderListEntry: Hashable, Identifiable {
-    case header(Int)
-    case row(Int)
-
-    var id: String {
-        switch self {
-        case let .header(section): "h\(section)"
-        case let .row(row): "r\(row)"
-        }
-    }
-
-    static func entries(sections: [[Int]], showsHeaders: Bool) -> [ReorderListEntry] {
-        sections.enumerated().flatMap { index, rows in
-            (showsHeaders ? [.header(index)] : []) + rows.map(ReorderListEntry.row)
-        }
-    }
-
-    /// Where an `onMove` drop lands: the section of the nearest header above the drop, and
-    /// the position among that section's other rows.
-    static func destination(in entries: [ReorderListEntry], from source: Int, to offset: Int) -> (section: Int, position: Int) {
-        var moved = entries
-        let entry = moved.remove(at: source)
-        moved.insert(entry, at: offset > source ? offset - 1 : offset)
-        let landed = moved.firstIndex(of: entry) ?? 0
-
-        var section = 0
-        var position = 0
-        for item in moved[..<landed] {
-            switch item {
-            case let .header(index):
-                section = index
-                position = 0
-            case .row:
-                position += 1
-            }
-        }
-        return (section, position)
-    }
-}
-
 struct ReorderListRendererState: Equatable {
     var configuration: ReorderListRendererConfiguration
     /// Row indices per section as drawn: the published order, or the dropped draft while a

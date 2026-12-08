@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- On iOS a Reorder List row dropped just below the last row of a section, such as a fourth tab into a tab bar holding three, now lands there. The drop was refused and the row went back. The list is now a `UITableView`, one table section per Reorder List section; SwiftUI's `List` can't move rows between sections, and the unmovable header rows it needed refused every drop at their own place.
+- On iOS a Reorder List no longer shows the wrong items for a second or two after a drop. Rows were drawn by their place in the last published order, so when PHP published the new order they briefly showed other items. Rows are now drawn by value, and an order PHP corrects slides into place once the drop has settled.
+
 ## 1.3.0-beta8 - 2026-12-07
 
 ### Fixed

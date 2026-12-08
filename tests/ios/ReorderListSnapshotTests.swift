@@ -22,19 +22,6 @@ final class ReorderListRendererContractTests: XCTestCase {
         XCTAssertEqual(configuration.callback(row: 0, section: 1, position: 0), 0, "locked")
     }
 
-    func testDropAcrossAHeaderLandsInThatSection() {
-        let entries = ReorderListEntry.entries(sections: [[0, 1, 2], [3]], showsHeaders: true)
-        // [h0, r0, r1, r2, h1, r3]: drag Inbox (index 2) below Files (offset 6).
-        let below = ReorderListEntry.destination(in: entries, from: 2, to: 6)
-        XCTAssertEqual(below.section, 1)
-        XCTAssertEqual(below.position, 1)
-
-        // Drag Files (index 5) to just after Home (offset 2).
-        let up = ReorderListEntry.destination(in: entries, from: 5, to: 2)
-        XCTAssertEqual(up.section, 0)
-        XCTAssertEqual(up.position, 1)
-    }
-
     func testMoveShowsTheDraftAndIgnoresMovesUntilPHPPublishes() {
         var state = ReorderListRendererState(node: makeNode())
 
@@ -55,11 +42,43 @@ final class ReorderListRendererContractTests: XCTestCase {
         XCTAssertFalse(state.isAwaitingPublication)
     }
 
+    func testTableDropsAtTheEndOfTheBarAndKeepsRowsByValueWhenPHPPublishes() {
+        let configuration = ReorderListRendererConfiguration(node: makeNode())
+        var moves: [[Int]] = []
+        let coordinator = ReorderListTableCoordinator()
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 360, height: 800), style: .insetGrouped)
+        coordinator.attach(table)
+        func source(_ configuration: ReorderListRendererConfiguration, _ sections: [[Int]]) -> ReorderListTable {
+            ReorderListTable(
+                configuration: configuration, sections: sections, theme: .reorderListTest,
+                header: { Text(String($0)) }, row: { Text(configuration.rowLabels[$0]) },
+                onMove: { moves.append([$0, $1, $2]); return true }
+            )
+        }
+        coordinator.update(source(configuration, configuration.publishedSections))
+
+        // Files, first in More, dropped after Reports: the bar's fourth place.
+        coordinator.tableView(table, moveRowAt: IndexPath(row: 0, section: 1), to: IndexPath(row: 3, section: 0))
+        XCTAssertEqual(moves, [[3, 0, 3]])
+        XCTAssertEqual(coordinator.shown, [["home", "inbox", "reports", "files"], []])
+
+        // PHP publishes that order, renumbering the rows: the table draws the same values.
+        let published = ReorderListRendererConfiguration(node: makeNode(
+            values: ["home", "inbox", "reports", "files"], lengths: ["4", "0"]
+        ))
+        coordinator.update(source(published, published.publishedSections))
+        XCTAssertEqual(coordinator.shown, [["home", "inbox", "reports", "files"], []])
+        XCTAssertEqual(coordinator.tableView(table, numberOfRowsInSection: 0), 4)
+    }
+
     func testRendererCompilesAgainstNativePHPContractShims() {
         XCTAssertNotNil(ReorderListRenderer(node: makeNode(), events: ReorderListRendererEvents { _ in }).body)
     }
 
-    static func makeNode() -> NativeUINode {
+    static func makeNode(
+        values: [String] = ["home", "inbox", "reports", "files"],
+        lengths: [String] = ["3", "1"]
+    ) -> NativeUINode {
         let callbacks = (0..<4).flatMap { row in
             (0..<5).map { slot -> String in
                 let current = [[0, 1, 2], [1], [2], [4]][row]
@@ -74,9 +93,9 @@ final class ReorderListRendererContractTests: XCTestCase {
             props: GenericProps([
                 "section_keys": ["bar", "more"],
                 "section_labels": ["Tab bar", "More"],
-                "section_lengths": ["3", "1"],
-                "row_values": ["home", "inbox", "reports", "files"],
-                "row_labels": ["Home", "Inbox", "Reports", "Files"],
+                "section_lengths": lengths,
+                "row_values": values,
+                "row_labels": values.map(\.capitalized),
                 "row_supporting": ["", "", "Weekly", ""],
                 "row_icons": ["house", "tray", "", "folder"],
                 "row_locked": ["1", "0", "0", "0"],
@@ -94,7 +113,10 @@ final class ReorderListRendererContractTests: XCTestCase {
         )
     }
 
-    private func makeNode() -> NativeUINode { Self.makeNode() }
+    private func makeNode(
+        values: [String] = ["home", "inbox", "reports", "files"],
+        lengths: [String] = ["3", "1"]
+    ) -> NativeUINode { Self.makeNode(values: values, lengths: lengths) }
 }
 
 @MainActor
@@ -115,4 +137,17 @@ final class ReorderListControlSnapshotTests: XCTestCase {
         host.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: size), forChild: host)
         return host
     }
+}
+
+private extension NativeUITokens {
+    static let reorderListTest = NativeUITokens(
+        primary: Color(uiColor: .systemBlue),
+        onPrimary: .white,
+        surface: Color(uiColor: .systemBackground),
+        onSurface: Color(uiColor: .label),
+        surfaceVariant: Color(uiColor: .secondarySystemBackground),
+        onSurfaceVariant: Color(uiColor: .secondaryLabel),
+        destructive: Color(uiColor: .systemRed),
+        onDestructive: .white
+    )
 }

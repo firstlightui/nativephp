@@ -6721,7 +6721,7 @@ Contract exceptions reject malformed items, blank labels, duplicate or mixed val
 
 ## Platform behaviour
 
-iOS uses a SwiftUI `List` in the inset-grouped style, held in edit mode so rows show the system reorder handles. Rows can be dragged across section headers.
+iOS uses an inset-grouped `UITableView` held in editing mode, one table section per Reorder List section, so rows show the system reorder handles and drop into any place in any section, including the end of one section, the start of the next, and an empty section. When PHP corrects a drop, such as a full tab bar pushing its last tab into More, the rows slide to PHP's order once the drop has settled.
 
 Android draws Material 3 grouped rows with a drag handle. Dragging the handle moves the row at once; a long press anywhere on the row also lifts it. The row lifts with elevation, and a haptic tick marks each place it passes.
 
