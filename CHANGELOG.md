@@ -2,7 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 1.3.0 - 2026-12-12
+
+First stable 1.3 release. It includes every change from 1.3.0-beta1 to 1.3.0-beta9 below, plus these documentation changes.
 
 ### Added
 
