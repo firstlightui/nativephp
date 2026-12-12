@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Recipes for the new lock screen plugins, each 1.0: [Add Live Activities](https://firstlightui.dev/docs/how-to/add-live-activities) (`firstlightui/live-activities`), [Add Control Center controls and Quick Settings tiles](https://firstlightui.dev/docs/how-to/add-quick-controls) (`firstlightui/quick-controls`) and [Add home and lock screen widgets](https://firstlightui.dev/docs/how-to/add-widgets) (`firstlightui/widgets`). The starter plugin index lists all three, and Chat, as available.
+
+### Changed
+
+- [Add chat to your app](https://firstlightui.dev/docs/how-to/add-chat) installs Chat 1.0 and is no longer marked coming soon.
+
 ## 1.3.0-beta9 - 2026-12-08
 
 ### Fixed

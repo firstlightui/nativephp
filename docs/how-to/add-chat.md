@@ -1,6 +1,6 @@
 ---
 title: Add chat to your app
-description: Coming soon. Recipe for native one-to-one and group chat with an offline outbox, receipts, typing, photos and files, on your own Laravel backend.
+description: Recipe for native one-to-one and group chat with an offline outbox, receipts, typing, photos and files, on your own Laravel backend.
 type: how-to
 audience: consumer
 sources:
@@ -10,9 +10,6 @@ sources:
 ---
 
 # Add Chat to Your App
-
-**Coming soon.** The chat packages are in beta: they work end to end in the
-showcase app and may still change before 1.0.
 
 This recipe gives an app a conversation list and a conversation screen. People
 message each other one to one or in groups, with photos and files, delivery
@@ -42,7 +39,7 @@ them.
 ## 1. Add the server to your backend
 
 ```bash
-composer require "firstlightui/chat-server:^1.0@beta"
+composer require firstlightui/chat-server:^1.0
 php artisan migrate
 ```
 
@@ -63,7 +60,7 @@ sends a Laravel notification through the channels you configure.
 ## 2. Add the plugin to the app
 
 ```bash
-composer require "firstlightui/chat:^1.0@beta"
+composer require firstlightui/chat:^1.0
 php artisan native:plugin:register firstlightui/chat
 ```
 
@@ -150,4 +147,4 @@ List Item, and use `$chatTotalUnread` for a tab badge.
 - A message the server refuses is marked failed, and Try again sends it again.
 - Long conversations open at the newest page and load older history as the
   reader scrolls.
-- Replying from a notification on iOS is planned and not in the beta.
+- Replying from a notification on iOS is planned and not in 1.0.

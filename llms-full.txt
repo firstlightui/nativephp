@@ -2545,12 +2545,749 @@ Reset the bar before each test, because the choice is saved in storage. See
 [Test screens](test-screens.md) for more of `Native::test()` and
 `Native::visit()`.
 
+--- Source: docs/how-to/add-live-activities.md ---
+
+# Add Live Activities
+
+This recipe puts a clinic waiting room on the lock screen. A patient checks in
+and sees "3 ahead of you", the doctor and room, and a countdown to their turn.
+A locked phone hides the doctor's name. A Running late button tells the clinic
+without opening the app.
+
+This recipe runs in the
+[showcase app](https://github.com/firstlightui/showcase), on the
+[`WaitingRoomScreen`](https://github.com/firstlightui/showcase/blob/main/app/NativeComponents/WaitingRoomScreen.php)
+at the `recipes.waiting-room` route.
+
+## Before you start
+
+The recipe uses
+[`firstlightui/live-activities`](https://github.com/firstlightui/live-activities),
+free and MIT licensed. It has been checked on the iOS 27 simulator, the
+Android 17 emulator, and a physical iPhone and Android phone in signed
+TestFlight and Google Play builds of Firstlight Showcase 1.3.1.
+
+```bash
+composer require firstlightui/live-activities
+php artisan native:plugin:register firstlightui/live-activities
+php artisan vendor:publish --tag=live-activities-config
+```
+
+It needs PHP 8.4 or later, `nativephp/mobile` ^4.9, iOS 18 or later and
+Android 8 (API 26) or later. On Android 13 and later, the app needs the
+notification permission before an activity can show.
+
+There is nothing to add to `Info.plist`, `AndroidManifest.xml` or Xcode. The
+plugin's build hook adds the WidgetKit extension that draws the activity on
+iOS on every `native:run` and `native:build`. Its manifest adds the
+notification permissions and receiver on Android.
+
+Every activity uses the plugin's layout. There is no hook for your own SwiftUI
+or Android view yet. For home-screen widgets and Control Center controls, see
+[Add widgets](add-widgets.md) and [Add quick controls](add-quick-controls.md).
+
+## What works with the app closed or the phone locked
+
+| What | iOS | Android |
+| --- | --- | --- |
+| The countdown | The system counts down to the end time | The system counts down to the end time |
+| A button press | Starts the app's PHP in the background and runs the action. Queued for the next launch when PHP can't start | The same |
+| A server update | iOS redraws the activity from the APNs push. No PHP runs on the phone | An FCM push plugin starts the app's PHP in the background, which updates the Live Update |
+| Private details on a locked phone | The locked text replaces the title and subtitle when the person has not allowed sensitive Live Activity content. Not yet checked on a passcode-protected iPhone | The notification always shows the locked text, locked or not |
+| After the app's process ends | The activity stays | The activity stays. Force-stopping the app from Settings removes it |
+
+## 1. Describe the content
+
+Build the content in one place so every screen and action shows the same
+thing. Showcase keeps it in a small class:
+
+```php
+<?php
+
+namespace App\Support;
+
+use Carbon\CarbonImmutable;
+use FirstlightUI\LiveActivities\Content;
+
+final class WaitingRoom
+{
+    public const string KEY = 'visit-812';
+
+    public static function content(int $ahead, int $minutes, bool $late = false): Content
+    {
+        return Content::make($ahead === 0 ? "You're next" : "{$ahead} ahead of you")
+            ->subtitle($late ? 'Dr Lee · told the clinic you’re running late' : 'Dr Lee · Room 4')
+            ->private('Appointment today', 'Open to see details')
+            ->countdown(CarbonImmutable::now()->addMinutes($minutes))
+            ->progress((3 - $ahead) / 3)
+            ->icon('clock.fill')
+            ->color('#0A84FF')
+            ->link('/visit')
+            ->button('visits.late', $late ? 'Late noted' : 'Running late');
+    }
+}
+```
+
+| Method | Meaning |
+| --- | --- |
+| `title`, `subtitle` | 1 to 120 characters each. `make()` takes the title. |
+| `private($lockedTitle, $lockedSubtitle)` | What a locked phone shows instead. On Android, what the notification always shows. |
+| `progress($value)` | From 0 to 1. |
+| `countdown($endsAt)` | The system counts down to this moment, even with the app closed. |
+| `icon($symbol)` | An SF Symbol on iOS. Android shows the app's notification icon. |
+| `color($hex)` | A six-digit hex colour. |
+| `link($path)` | The app route a tap opens. Use a route without parameters: a link such as `/visits/{visit}` has not opened its screen in testing. |
+| `button($action, $label, unlock: false)` | Up to two. With `unlock`, iOS asks the person to unlock first. |
+
+The content must encode to under 3,500 bytes, because ActivityKit refuses
+anything over 4 KB.
+
+## 2. Start, update and end the activity
+
+Each activity has a key you choose. Starting an activity for a key that is
+already showing replaces what it shows.
+
+```php
+use App\Support\WaitingRoom;
+use FirstlightUI\Facades\Feedback;
+use FirstlightUI\LiveActivities\Facades\LiveActivities;
+
+public function checkIn(): void
+{
+    LiveActivities::start(WaitingRoom::KEY, WaitingRoom::content(ahead: 3, minutes: 15)) !== null
+        ? Feedback::success('Checked in. Lock the phone to see it')->send()
+        : Feedback::warning('Live Activities need a native build, and Live Activities or notifications turned on')->send();
+}
+
+public function advance(): void
+{
+    LiveActivities::update(WaitingRoom::KEY, WaitingRoom::content(ahead: 1, minutes: 4));
+}
+
+public function finish(): void
+{
+    LiveActivities::end(WaitingRoom::KEY);
+}
+```
+
+`start()` and `update()` return an `Activity`, or null without a native build
+or when the person has turned Live Activities or notifications off. `update()`
+also returns null when no activity has the key. `end()` returns a bool.
+`LiveActivities::all()` and `find($key)` list what is showing, so a screen can
+read the current title in `render()`:
+
+```php
+$activity = LiveActivities::find(WaitingRoom::KEY);
+$showing = $activity === null ? 'Not showing' : $activity->content['title'];
+```
+
+## 3. Run PHP from a button
+
+A button names an action id. Map each id to an invokable class:
+
+```php
+// config/live-activities.php
+'actions' => [
+    'visits.late' => App\Actions\RunningLate::class,
+],
+```
+
+```php
+<?php
+
+namespace App\Actions;
+
+use App\Support\WaitingRoom;
+use FirstlightUI\LiveActivities\ActionInvocation;
+use FirstlightUI\LiveActivities\Content;
+
+final class RunningLate
+{
+    public function __invoke(ActionInvocation $invocation): Content
+    {
+        // Tell the clinic's server here.
+        cache()->forever('waiting-room.late-at', $invocation->pressedAt->toIso8601String());
+
+        return WaitingRoom::content(ahead: 2, minutes: 19, late: true);
+    }
+}
+```
+
+The class runs in the app's PHP. When the app is closed, the system starts
+PHP in the background to run it, so keep it short. The content it returns is
+what the activity shows next. Return nothing to leave the activity as it is.
+
+`ActionInvocation` carries the activity `key`, the `action` id,
+`pressedAt`, `content` (what the activity showed when pressed) and `queued`.
+When PHP can't start at the time of the press, the press is queued. Queued
+presses run, oldest first, when the first screen of the next launch mounts and
+whenever the app comes forward. `LiveActivities::runQueuedActions()` runs them
+and returns how many ran. So `queued` is true and `pressedAt` can be much
+earlier than now. Record `pressedAt`, as `RunningLate` does.
+
+## 4. Update the activity from your server
+
+iOS and Android take server updates differently, so your server sends each
+phone the message its platform needs. Server pushes have not yet been tested
+end to end.
+
+**iOS, through APNs.** Turn on `push` in `config/live-activities.php`
+(`LIVE_ACTIVITIES_PUSH=true`). This adds the `aps-environment` entitlement, so
+the app's provisioning profile needs Push Notifications. The app then hands
+PHP each activity's push token through `LiveActivities::find()`, and the
+push-to-start token through `LiveActivities::pushToStartToken()`. Send them to
+your server, which uses `Apns`:
+
+```php
+use FirstlightUI\LiveActivities\Apns;
+use FirstlightUI\LiveActivities\Content;
+
+$apns = Apns::fromConfig(); // config('live-activities.apns'): .p8 key, key id, team id, bundle id
+
+$result = $apns->update($activityToken, Content::make('1 ahead of you')->subtitle('Dr Lee')->private('Appointment today'));
+$apns->end($activityToken, Content::make('Visit finished'));
+
+if ($result->tokenIsGone()) {
+    // The activity ended or the app was deleted: forget the token.
+}
+```
+
+iOS redraws the activity from the push itself, so no PHP runs on the phone.
+
+**Android, through FCM.** The phone needs an FCM push plugin that dispatches
+data messages in the app's PHP, such as
+[nativephp/mobile-firebase](https://nativephp.com/plugins/nativephp/mobile-firebase).
+It starts the app's PHP in the background, and this plugin updates the Live
+Update. `null` content ends it.
+
+```php
+use FirstlightUI\LiveActivities\LiveActivityPush;
+
+$message = LiveActivityPush::message('visit-812', Content::make('1 ahead of you')->private('Appointment today'));
+
+// Send ['message' => $message + ['token' => $fcmToken]] to the FCM v1 API.
+```
+
+Both pass through Apple's or Google's push service, encrypted in transit but
+not end to end, so push only what the activity shows.
+
+## 5. Sign the iOS extension for release
+
+The extension is an app of its own inside yours, with the bundle ID
+`<app id>.liveactivities`. Simulators and development builds sign it
+automatically. For a release build, create an App Store provisioning profile
+for `<app id>.liveactivities` with the same distribution certificate as the
+app, and name it in the build environment:
+
+```dotenv
+LIVE_ACTIVITIES_IOS_PROVISIONING_PROFILE="<extension profile name>"
+```
+
+NativePHP Mobile 4.9 can't yet export an App Store build that keeps an
+extension's entitlements. Support is in review in
+[NativePHP/mobile-air#696](https://github.com/NativePHP/mobile-air/pull/696)
+and [#794](https://github.com/NativePHP/mobile-air/pull/794). Until then, bind
+a `native:package` command that exports through Xcode, as Showcase's
+[`PackageWithExtensions`](https://github.com/firstlightui/showcase/blob/main/app/Console/Commands/PackageWithExtensions.php)
+does:
+
+```php
+// app/Providers/AppServiceProvider.php
+use App\Console\Commands\PackageWithExtensions;
+use Native\Mobile\Commands\PackageCommand;
+
+public function register(): void
+{
+    // Keeps the lock screen extensions' App Group entitlement in App Store exports.
+    $this->app->bind(PackageCommand::class, PackageWithExtensions::class);
+}
+```
+
+The command reads the provisioning profile of Live Activities, Quick Controls
+and Widgets, so one command covers every Firstlight extension plugin the app
+uses. On Bifrost, install the extension profiles into
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles` with a custom build
+command, as
+[Share Receiver's README](https://github.com/firstlightui/share-receiver#bifrost)
+shows.
+
+## Rules to keep
+
+- Anyone near the phone can read the lock screen. Keep names, diagnoses and
+  other personal details out of the title and subtitle unless you also call
+  `private()`.
+- Don't promise that iOS hides private text on a passcode-protected iPhone
+  until you have checked it there.
+- Record `pressedAt` rather than the time the class runs, because a queued
+  press can run much later.
+- Keep button actions short. They run in the background with the app closed.
+- Link to routes without parameters.
+- Push only what the activity shows.
+
+See also [Add Siri and app icon shortcuts](add-app-shortcuts.md).
+
+--- Source: docs/how-to/add-quick-controls.md ---
+
+# Add Control Center Controls and Quick Settings Tiles
+
+This recipe lets people control the app from outside it. A clinic can switch
+itself open or closed from Control Center on iOS or Quick Settings on Android,
+and start a visit with one press. Each press runs PHP, even when the app is
+closed.
+
+This recipe runs in the
+[showcase app](https://github.com/firstlightui/showcase), in
+[`QuickControlsScreen`](https://github.com/firstlightui/showcase/blob/main/app/NativeComponents/QuickControlsScreen.php)
+and `config/quick-controls.php`.
+
+## Before you start
+
+The recipe uses
+[`firstlightui/quick-controls`](https://github.com/firstlightui/quick-controls),
+free and MIT licensed. It has been checked on the iOS 27 simulator, the
+Android 17 emulator, and a physical iPhone and Android phone in signed
+TestFlight and Google Play builds of Firstlight Showcase 1.3.1. That includes
+presses that ran PHP in the background with the app closed.
+
+```bash
+composer require firstlightui/quick-controls
+php artisan native:plugin:register firstlightui/quick-controls
+php artisan vendor:publish --tag=quick-controls-config
+```
+
+It needs PHP 8.4 or later, `nativephp/mobile` 4.9 or later, iOS 18 or later
+and Android 8 (API 26) or later.
+
+There is nothing to add to Xcode or `AndroidManifest.xml`. On every
+`native:run` and `native:build`, the plugin adds a WidgetKit extension with one
+control per entry on iOS, and one Quick Settings tile per entry on Android.
+
+## Where controls appear
+
+| | iOS | Android |
+| --- | --- | --- |
+| Where people add them | Control Center | The Quick Settings panel |
+| Pressed with the app closed | iOS starts the app in the background, PHP runs the action, and the control shows the state it returns | Android starts the app's PHP in the background, runs the action, and the tile shows the state it returns |
+| Pressed on a locked phone | Runs straight away, or asks for the passcode first with `unlock` | Runs straight away, or asks for the passcode first with `unlock` |
+| Added while the app runs | Not possible | Not possible |
+
+iOS also lets people put the same controls on the Lock Screen and the Action
+button. The plugin adds nothing for that, and it hasn't been checked.
+
+## 1. Declare the controls
+
+Each control has a stable id, a type, a title, and an action class:
+
+```php
+// config/quick-controls.php
+'controls' => [
+    'clinic.open' => [
+        'type' => 'toggle',
+        'title' => 'Clinic open',
+        'action' => App\Actions\ToggleClinic::class,
+        'icon' => 'door.left.hand.open',
+        'android_icon' => 'power',
+        'unlock' => true,
+    ],
+    'visits.start' => [
+        'type' => 'button',
+        'title' => 'Start visit',
+        'action' => App\Actions\StartVisit::class,
+        'icon' => 'stethoscope',
+        'android_icon' => 'play',
+    ],
+],
+```
+
+| Key | Meaning |
+| --- | --- |
+| The array key | The id: lowercase letters and digits, joined by dots or hyphens. |
+| `type` | `toggle`, which is on or off, or `button`, which runs an action. Defaults to `button`. |
+| `title` | The name people see when they add the control. 1 to 40 characters. |
+| `action` | The invokable class that runs on a press. |
+| `icon` | An SF Symbol for iOS. |
+| `android_icon` | One of `power`, `schedule`, `play` or `check`. Defaults to `power`. |
+| `unlock` | Optional, default `false`. Asks for the passcode before a press on a locked phone runs. |
+
+Controls are compiled into the app, so a change takes effect on the next
+build. You can declare up to five. A control that breaks a rule, such as an
+unknown `android_icon` or a sixth control, throws with a message.
+
+## 2. Handle a press
+
+The action receives a `ControlPress` and returns the `ControlState` the control
+shows next. For a toggle, `$press->on` is the value the person switched it to.
+For a button, it is null.
+
+```php
+<?php
+
+namespace App\Actions;
+
+use FirstlightUI\QuickControls\ControlPress;
+use FirstlightUI\QuickControls\ControlState;
+
+final class ToggleClinic
+{
+    public function __invoke(ControlPress $press): ControlState
+    {
+        cache()->forever('quick-controls.clinic-open', (bool) $press->on);
+
+        return new ControlState((bool) $press->on, $press->on ? 'Taking patients' : 'Closed');
+    }
+}
+```
+
+The second argument is the status line under the title, up to 40 characters.
+A toggle shows the switched value at once, and the returned state replaces it
+when the action finishes. An action that returns nothing leaves a toggle at
+the value the person chose.
+
+The class is resolved from the container, so its constructor can ask for
+dependencies. It runs in the app's PHP, in the background when the app is
+closed, so keep it short. A real app would tell its server here.
+
+## 3. Record when it was pressed
+
+When PHP can't start at the time of the press, the press is queued. It runs
+when the first screen of the next launch mounts, or when the app next comes
+forward. Then `$press->queued` is true, and `$press->pressedAt` is when the
+person pressed the control.
+
+So record `pressedAt`, rather than the time the action runs:
+
+```php
+<?php
+
+namespace App\Actions;
+
+use FirstlightUI\QuickControls\ControlPress;
+use FirstlightUI\QuickControls\ControlState;
+
+final class StartVisit
+{
+    public function __invoke(ControlPress $press): ControlState
+    {
+        cache()->forever('quick-controls.visit-started-at', $press->pressedAt->toIso8601String());
+
+        return new ControlState(status: 'Started '.$press->pressedAt->format('H:i'));
+    }
+}
+```
+
+Format times in the person's timezone. The app's `app.timezone` is usually
+UTC. A class that throws is reported through Laravel's exception handler.
+
+## 4. Change a control from the app
+
+When something in the app changes what a control shows, set its state:
+
+```php
+use FirstlightUI\QuickControls\ControlState;
+use FirstlightUI\QuickControls\Facades\QuickControls;
+
+QuickControls::set('clinic.open', ControlState::on('Taking patients'));
+
+QuickControls::state('clinic.open'); // what the control shows now
+```
+
+`set()` returns `false` without a native build, and `state()` returns null.
+Showcase uses that to warn on the screen:
+
+```php
+QuickControls::set('clinic.open', new ControlState($open, $open ? 'Taking patients' : 'Closed'))
+    ? Feedback::success($open ? 'Clinic open' : 'Clinic closed')->send()
+    : Feedback::warning('Quick controls need a native build')->send();
+```
+
+## 5. Update a control from your server
+
+`ControlPush::message()` builds a Firebase Cloud Messaging data message that
+sets a control's state:
+
+```php
+use FirstlightUI\QuickControls\ControlPush;
+use FirstlightUI\QuickControls\ControlState;
+
+$message = ControlPush::message('clinic.open', ControlState::off('Closed by reception'));
+
+// Send ['message' => $message + ['token' => $fcmToken]] to the FCM v1 API.
+```
+
+The phone needs an FCM push plugin that dispatches data messages in the app's
+PHP, such as
+[`nativephp/mobile-firebase`](https://nativephp.com/plugins/nativephp/mobile-firebase).
+Nothing appears in the notification shade. iOS delivers background pushes when
+it judges best, and not at all after the person force-quits the app, so an
+update can arrive late. This path has not been tested end to end with a real
+server.
+
+## 6. Sign iOS release builds
+
+The extension is an app of its own inside yours, with the bundle ID
+`<app id>.quickcontrols`. Both share the App Group `group.<app id>`, where
+control state lives. Simulator and development builds sign automatically.
+
+A release build needs the App Group assigned to both identifiers, and an App
+Store provisioning profile for the extension. Name it in the build
+environment:
+
+```dotenv
+QUICK_CONTROLS_IOS_PROVISIONING_PROFILE="<extension profile name>"
+```
+
+NativePHP Mobile 4.9 can't yet export an App Store build that keeps an
+extension's entitlements. Support is in review in
+[NativePHP/mobile-air#696](https://github.com/NativePHP/mobile-air/pull/696)
+and [#794](https://github.com/NativePHP/mobile-air/pull/794). Until then, bind a
+`native:package` command that exports through Xcode, as Showcase does with
+[`PackageWithExtensions`](https://github.com/firstlightui/showcase/blob/main/app/Console/Commands/PackageWithExtensions.php):
+
+```php
+// app/Providers/AppServiceProvider.php
+$this->app->bind(PackageCommand::class, PackageWithExtensions::class);
+```
+
+On Bifrost, install the extension profiles into
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles` with a custom build
+command, as
+[Share Receiver's README](https://github.com/firstlightui/share-receiver#bifrost)
+shows.
+
+The same steps apply to [Live Activities](add-live-activities.md) and
+[widgets](add-widgets.md), which use extensions too.
+
+## Rules to keep
+
+- Keep titles and status lines generic. They show on a locked phone, so never
+  put a patient's name or other private details in one.
+- Turn on `unlock` for any control that changes something that matters.
+- Never rename a shipped control's id: the control people added stops
+  working.
+- Record `pressedAt` rather than the time the action runs, because a queued
+  press can run much later.
+- Keep actions short, because they run in the background with the app closed.
+
+--- Source: docs/how-to/add-widgets.md ---
+
+# Add Home and Lock Screen Widgets
+
+This recipe puts a clinic's Today widget on the Home Screen. It shows the next
+appointment, a countdown to it, and who is waiting. A Running late button
+updates the widget without opening the app, and a tap opens the Today screen.
+
+This recipe runs in the
+[showcase app](https://github.com/firstlightui/showcase), in
+[`TodayScreen`](https://github.com/firstlightui/showcase/blob/main/app/NativeComponents/TodayScreen.php).
+It has no recipe test yet.
+
+## Before you start
+
+The recipe uses
+[`firstlightui/widgets`](https://github.com/firstlightui/widgets), free and
+MIT licensed. It has been checked on the iOS 27 simulator, the Android 17
+emulator, and a physical iPhone and Android phone in signed TestFlight and
+Google Play builds of Firstlight Showcase 1.3.1.
+
+```bash
+composer require firstlightui/widgets:^1.0
+php artisan native:plugin:register firstlightui/widgets
+php artisan vendor:publish --tag=widgets-config
+```
+
+It needs PHP 8.4 or later, `nativephp/mobile` 4.9 or later, iOS 18 or later
+and Android 8 (API 26) or later. You add nothing to Xcode or
+`AndroidManifest.xml`: on every `native:run` and `native:build`, the plugin
+adds a WidgetKit extension on iOS and an app widget provider per widget on
+Android.
+
+Widgets draw one fixed template, the same on both platforms: a title, a large
+value, a subtitle, up to three rows, a countdown, progress and up to two
+buttons. A layout of your own needs your own SwiftUI and Android code. On
+Android 12 and later, widgets take their background and text colours from the
+wallpaper (Material You).
+
+For a countdown on the Lock Screen while something is under way, see
+[Add Live Activities](add-live-activities.md). For a button in Control Center
+or Quick Settings, see [Add Control Center controls and Quick Settings tiles](add-quick-controls.md).
+
+## 1. Declare the widget
+
+Each widget has an id, a name for the widget gallery, and its sizes. Each
+button action maps an id to an invokable class:
+
+```php
+// config/widgets.php
+use App\Actions\TodayRunningLate;
+
+return [
+    'widgets' => [
+        'clinic.today' => [
+            'title' => 'Today',
+            'description' => 'Your next appointment and the waiting room',
+            'sizes' => ['small', 'medium', 'lock'],
+        ],
+    ],
+
+    'actions' => [
+        'clinic.running-late' => TodayRunningLate::class,
+    ],
+];
+```
+
+`small` and `medium` are Home Screen sizes on both platforms. `lock` is the
+iOS Lock Screen. Small widgets show the title, value, countdown, subtitle and
+progress. Medium widgets add the rows and buttons.
+
+Widgets are compiled into the app, so a change takes effect on the next build.
+An app can have up to five.
+
+## 2. Fill the widget from PHP
+
+`Widgets::set()` stores the content. The system draws it with the app closed,
+and every copy of the widget shows the same content:
+
+```php
+use Carbon\CarbonImmutable;
+use FirstlightUI\Widgets\Facades\Widgets;
+use FirstlightUI\Widgets\WidgetContent;
+
+Widgets::set('clinic.today', WidgetContent::make('Today')
+    ->value('10:30 · Ana Ruiz')
+    ->subtitle('2 waiting · Dr Lee')
+    ->row('Ana Ruiz', '10:30')
+    ->row('Ben Cho', '11:00')
+    ->row('Cleo Park', '11:30')
+    ->private('Appointment today', 'Unlock to see who')
+    ->countdown(CarbonImmutable::now()->addMinutes(25))
+    ->progress(1 / 3)
+    ->icon('calendar')
+    ->color('#0A84FF')
+    ->link('/today')
+    ->button('clinic.running-late', 'Running late'));
+```
+
+| Method | Meaning |
+| --- | --- |
+| `value()` | The large text, up to 40 characters. |
+| `subtitle()`, `row()` | A line under the value, and up to three rows of a label and a detail. |
+| `countdown()` | A moment the system counts down to on its own. |
+| `progress()` | A value from 0 to 1. |
+| `private()` | The locked text iOS shows in place of the value, subtitle and rows. |
+| `icon()` | An SF Symbol on iOS. Android shows the app icon. |
+| `color()` | A six-digit hex colour that tints the title, progress and buttons. |
+| `link()` | The app path a tap on the widget opens. |
+| `button()` | Up to two buttons, each naming an action id. |
+
+`set()` returns `false` without a native build. `Widgets::content('clinic.today')`
+returns what the widget shows now, or `null` before anything set it. Format
+times in the person's timezone, because `app.timezone` is usually UTC.
+
+iOS limits how often a widget redraws, so don't call `set()` to tick a clock.
+A countdown keeps running without updates.
+
+## 3. Run PHP from a button
+
+A press starts the app's PHP in the background, even when the app is closed.
+The action receives a `WidgetPress` and may return the content to show next:
+
+```php
+<?php
+
+namespace App\Actions;
+
+use FirstlightUI\Widgets\WidgetContent;
+use FirstlightUI\Widgets\WidgetPress;
+
+final class TodayRunningLate
+{
+    public function __invoke(WidgetPress $press): WidgetContent
+    {
+        cache()->forever('clinic-today.late-at', $press->pressedAt->toIso8601String());
+
+        return WidgetContent::fromArray($press->content)
+            ->subtitle('Running 15 min late');
+    }
+}
+```
+
+`$press->content` is what the widget showed at the press. An action that
+returns nothing leaves the widget as it is. Keep the action short.
+
+When PHP can't start, the press is queued and runs on the next launch. Then
+`$press->queued` is `true` and `$press->pressedAt` can be much earlier than
+now. Record `pressedAt`, as `TodayRunningLate` does.
+
+`button('clinic.running-late', 'Running late', unlock: true)` asks for the
+passcode first on a locked iPhone.
+
+## 4. Update the widget from your server
+
+`WidgetPush::message()` builds a Firebase Cloud Messaging data message that
+sets a widget's content. The phone needs an FCM push plugin that dispatches
+data messages in the app's PHP, such as
+[nativephp/mobile-firebase](https://nativephp.com/plugins/nativephp/mobile-firebase).
+This path has not been tested end to end with a real server.
+
+```php
+use FirstlightUI\Widgets\WidgetContent;
+use FirstlightUI\Widgets\WidgetPush;
+
+$message = WidgetPush::message('clinic.today', WidgetContent::make('Today')
+    ->value('11:00 · Ben Cho')
+    ->subtitle('1 waiting')
+    ->private('Appointment today'));
+
+// Send ['message' => $message + ['token' => $fcmToken]] to the FCM v1 API.
+```
+
+iOS delivers background pushes when it chooses, and not at all after the
+person force-quits the app, so an update can arrive late.
+
+## 5. Sign iOS release builds
+
+The widget extension is its own app inside yours. Its bundle ID is
+`<app id>.widgets`, and it shares the App Group `group.<app id>` with the app.
+Simulators and development builds sign automatically. For a release, register
+the App Group for both identifiers, make an App Store profile for the
+extension, and name it in the build environment:
+
+```dotenv
+WIDGETS_IOS_PROVISIONING_PROFILE="<extension profile name>"
+```
+
+NativePHP Mobile 4.9 can't yet export an App Store build that keeps an
+extension's entitlements. Support is in review in
+[NativePHP/mobile-air#696](https://github.com/NativePHP/mobile-air/pull/696)
+and [#794](https://github.com/NativePHP/mobile-air/pull/794). Until then, bind
+a `native:package` command that exports through Xcode, as Showcase does with
+[`PackageWithExtensions`](https://github.com/firstlightui/showcase/blob/main/app/Console/Commands/PackageWithExtensions.php):
+
+```php
+// app/Providers/AppServiceProvider.php
+$this->app->bind(PackageCommand::class, PackageWithExtensions::class);
+```
+
+On Bifrost, install the extension profiles into
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles` with a custom build
+command, as
+[Share Receiver's README](https://github.com/firstlightui/share-receiver#bifrost)
+shows.
+
+## Rules to keep
+
+- Use `private()` for anything identifying. The iOS Lock Screen privacy has
+  not been checked on a passcode-protected iPhone yet.
+- Android widgets are home-screen only and show private content in full.
+  Keep patient-identifying or private details out of widgets there, or use
+  `private()` knowing Android still shows the details.
+- Record `pressedAt` rather than the time the action runs, because a queued
+  press can run much later.
+- Don't redraw a widget to tick a clock. Use `countdown()`.
+
 --- Source: docs/how-to/add-chat.md ---
 
 # Add Chat to Your App
-
-**Coming soon.** The chat packages are in beta: they work end to end in the
-showcase app and may still change before 1.0.
 
 This recipe gives an app a conversation list and a conversation screen. People
 message each other one to one or in groups, with photos and files, delivery
@@ -2580,7 +3317,7 @@ them.
 ## 1. Add the server to your backend
 
 ```bash
-composer require "firstlightui/chat-server:^1.0@beta"
+composer require firstlightui/chat-server:^1.0
 php artisan migrate
 ```
 
@@ -2601,7 +3338,7 @@ sends a Laravel notification through the channels you configure.
 ## 2. Add the plugin to the app
 
 ```bash
-composer require "firstlightui/chat:^1.0@beta"
+composer require firstlightui/chat:^1.0
 php artisan native:plugin:register firstlightui/chat
 ```
 
@@ -2688,7 +3425,7 @@ List Item, and use `$chatTotalUnread` for a tab badge.
 - A message the server refuses is marked failed, and Try again sends it again.
 - Long conversations open at the newest page and load older history as the
   reader scrolls.
-- Replying from a notification on iOS is planned and not in the beta.
+- Replying from a notification on iOS is planned and not in 1.0.
 
 --- Source: docs/getting-started/installation.md ---
 

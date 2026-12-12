@@ -43,7 +43,10 @@ recipes run inside.
 - [Scan documents and read their text](how-to/scan-documents.md) — Scan paper documents with the system scanner and read their text on the device with Local OCR.
 - [Generate text on the device](how-to/generate-text-on-device.md) — Stream answers from the phone's own language model with Local AI, and fall back where it can't run.
 - [Let people customise their tabs](how-to/let-people-customise-tabs.md) — Let people rearrange the tab bar with a More screen and a drag-and-drop editor, within the tabs, locks and limits you declare.
-- [Add chat to your app](how-to/add-chat.md) — Coming soon. Native one-to-one and group chat with an offline outbox, receipts, typing, photos and files, on your own Laravel backend.
+- [Add Live Activities](how-to/add-live-activities.md) — Show live progress on the lock screen with a Live Activity on iOS and a Live Update on Android, with a button that runs PHP while the app is closed.
+- [Add Control Center controls and Quick Settings tiles](how-to/add-quick-controls.md) — Toggles and buttons in Control Center and Quick Settings that run PHP, even when the app is closed.
+- [Add home and lock screen widgets](how-to/add-widgets.md) — Home Screen and Lock Screen widgets filled from PHP, with buttons that run PHP while the app is closed.
+- [Add chat to your app](how-to/add-chat.md) — Native one-to-one and group chat with an offline outbox, receipts, typing, photos and files, on your own Laravel backend.
 
 ## Get started
 

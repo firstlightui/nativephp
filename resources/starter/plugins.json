@@ -1,7 +1,7 @@
 {
     "about": "NativePHP Mobile plugins the firstlight-init skill may propose for a new or existing Firstlight app, and plugins it must not propose because Firstlight already covers them. Facts come from each plugin's nativephp.json, its README and its NativePHP marketplace page on the checked date. Never add package versions, Composer constraints or prices: Composer picks versions when it installs, and the skill reads current prices from the marketplace.",
     "disclaimer": "Community plugins are listed for convenience. Neither Firstlight nor NativePHP maintains or warrants them. Check each plugin's licence and repository before you ship it.",
-    "checked": "2026-11-15",
+    "checked": "2026-12-12",
     "plugins": [
         {
             "package": "firstlightui/app-guard",
@@ -100,6 +100,97 @@
             "marketplace": null,
             "repository": "https://github.com/firstlightui/custom-tabs",
             "tested_with_firstlight": null
+        },
+        {
+            "package": "firstlightui/chat",
+            "name": "Chat",
+            "source": "firstlight",
+            "pricing": "free",
+            "status": "available",
+            "purpose": "Native one-to-one and group chat on your own Laravel backend, with an offline outbox, receipts, typing, photos and files. The backend uses firstlightui/chat-server.",
+            "use_cases": ["chat or messaging between users", "care team or support conversations", "group chat"],
+            "ios": {"min": "18.0", "does": "Firstlight's Chat and Chat Composer controls, filled from an offline cache and outbox."},
+            "android": {"min": 26, "does": "The same as iOS."},
+            "usage_descriptions": [],
+            "recipes": ["how-to/add-chat"],
+            "requires": [],
+            "pairs_with": {},
+            "setup": [
+                "A Laravel backend running firstlightui/chat-server, with CHAT_SERVER_URL pointing at it.",
+                "For real-time messages, receipts and typing, nativephp/mobile-vibe configured and listed in NativeServiceProvider. Without it open screens sync every few seconds."
+            ],
+            "marketplace": null,
+            "repository": "https://github.com/firstlightui/chat",
+            "tested_with_firstlight": "2026-12-12"
+        },
+        {
+            "package": "firstlightui/live-activities",
+            "name": "Live Activities",
+            "source": "firstlight",
+            "pricing": "free",
+            "status": "available",
+            "purpose": "Shows live progress on the lock screen while the app is closed, with a countdown, progress, private text for a locked phone and buttons that run PHP.",
+            "use_cases": ["live progress on the lock screen", "waiting rooms, deliveries, timers or queues", "Dynamic Island", "Live Updates"],
+            "ios": {"min": "18.0", "does": "Live Activities on the Lock Screen and in the Dynamic Island, drawn by a WidgetKit extension the plugin adds at build time."},
+            "android": {"min": 26, "does": "A promoted ongoing notification (Live Update), with ProgressStyle on Android 16 and later."},
+            "usage_descriptions": [],
+            "recipes": ["how-to/add-live-activities"],
+            "requires": [],
+            "pairs_with": {
+                "nativephp/mobile-firebase": "server updates through Firebase Cloud Messaging data messages"
+            },
+            "setup": [
+                "iOS release builds need an App Group, an App Store provisioning profile for the <app id>.liveactivities extension and an export that keeps its entitlements; the recipe shows how."
+            ],
+            "marketplace": null,
+            "repository": "https://github.com/firstlightui/live-activities",
+            "tested_with_firstlight": "2026-12-12"
+        },
+        {
+            "package": "firstlightui/quick-controls",
+            "name": "Quick Controls",
+            "source": "firstlight",
+            "pricing": "free",
+            "status": "available",
+            "purpose": "Toggles and buttons in Control Center on iOS and Quick Settings on Android that run PHP while the app is closed.",
+            "use_cases": ["Control Center", "Quick Settings tiles", "one-tap actions without opening the app"],
+            "ios": {"min": "18.0", "does": "Control Center controls from a WidgetKit extension the plugin adds at build time, sharing state with the app through an App Group."},
+            "android": {"min": 26, "does": "A Quick Settings tile per control."},
+            "usage_descriptions": [],
+            "recipes": ["how-to/add-quick-controls"],
+            "requires": [],
+            "pairs_with": {
+                "nativephp/mobile-firebase": "server updates through Firebase Cloud Messaging data messages"
+            },
+            "setup": [
+                "iOS release builds need an App Group, an App Store provisioning profile for the <app id>.quickcontrols extension and an export that keeps its entitlements; the recipe shows how."
+            ],
+            "marketplace": null,
+            "repository": "https://github.com/firstlightui/quick-controls",
+            "tested_with_firstlight": "2026-12-12"
+        },
+        {
+            "package": "firstlightui/widgets",
+            "name": "Widgets",
+            "source": "firstlight",
+            "pricing": "free",
+            "status": "available",
+            "purpose": "Home Screen and Lock Screen widgets filled from PHP, with a value, rows, a countdown, progress and up to two buttons that run PHP while the app is closed.",
+            "use_cases": ["home screen widgets", "lock screen widgets", "glanceable data such as today's schedule"],
+            "ios": {"min": "18.0", "does": "Home Screen and Lock Screen widgets from a WidgetKit extension the plugin adds at build time, sharing content with the app through an App Group."},
+            "android": {"min": 26, "does": "Home-screen app widgets in Material You colours. No lock screen widgets."},
+            "usage_descriptions": [],
+            "recipes": ["how-to/add-widgets"],
+            "requires": [],
+            "pairs_with": {
+                "nativephp/mobile-firebase": "server updates through Firebase Cloud Messaging data messages"
+            },
+            "setup": [
+                "iOS release builds need an App Group, an App Store provisioning profile for the <app id>.widgets extension and an export that keeps its entitlements; the recipe shows how."
+            ],
+            "marketplace": null,
+            "repository": "https://github.com/firstlightui/widgets",
+            "tested_with_firstlight": "2026-12-12"
         },
         {
             "package": "nativephp/mobile-network",
