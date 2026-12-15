@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- On iOS a Select chip stays inside a Chip Bar or other horizontal scroll view. On iOS 27 its label drew past the row's edge, over the padding beside it.
+- On iOS a drag that starts on a Select chip scrolls the row it is in, and a tap opens the options. The menu opened as soon as a finger touched the chip, so a Chip Bar could not be scrolled from a Select chip. The chip opens the same system menu, and VoiceOver reads and activates it as before.
+
 ## 1.4.0-beta1 - 2026-12-15
 
 ### Added

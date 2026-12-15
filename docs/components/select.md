@@ -144,7 +144,7 @@ See [Validate fields](../how-to/validate-fields.md).
 
 ## Platform behaviour
 
-iOS uses a SwiftUI `Menu` for compact collections and a native searchable sheet with checkmarked rows for searchable collections. Android uses a Material 3 exposed dropdown for compact collections and a searchable Material dialog with radio rows for searchable collections. Both preserve the same stable-value, disabled-option, threshold, publication, and stale-selection semantics.
+iOS uses a SwiftUI `Menu` for compact collections. A chip opens the same system menu on a tap, so a drag that starts on it scrolls the row it sits in. Searchable collections open a native searchable sheet with checkmarked rows. Android uses a Material 3 exposed dropdown for compact collections and a searchable Material dialog with radio rows for searchable collections. Both preserve the same stable-value, disabled-option, threshold, publication, and stale-selection semantics.
 
 ## Compatibility
 

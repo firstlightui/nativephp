@@ -10103,7 +10103,7 @@ See [Validate fields](../how-to/validate-fields.md).
 
 ## Platform behaviour
 
-iOS uses a SwiftUI `Menu` for compact collections and a native searchable sheet with checkmarked rows for searchable collections. Android uses a Material 3 exposed dropdown for compact collections and a searchable Material dialog with radio rows for searchable collections. Both preserve the same stable-value, disabled-option, threshold, publication, and stale-selection semantics.
+iOS uses a SwiftUI `Menu` for compact collections. A chip opens the same system menu on a tap, so a drag that starts on it scrolls the row it sits in. Searchable collections open a native searchable sheet with checkmarked rows. Android uses a Material 3 exposed dropdown for compact collections and a searchable Material dialog with radio rows for searchable collections. Both preserve the same stable-value, disabled-option, threshold, publication, and stale-selection semantics.
 
 ## Compatibility
 
@@ -11034,15 +11034,6 @@ a child other than Select or Date Picker, or with a child that sets
 `variant="field"`. Chip Bar rejects labels, values, options, variants, helper
 and error text, disabled and loading state, icons, sizes, `scrollable`,
 `horizontal`, `a11y-hint`, and press or other gesture directives.
-
-## Known issue on iOS
-
-On the iOS 27 simulator, a Select chip draws past the bar's edge: the
-Provider chip in the screenshots below runs over the screen's padding to its
-edge, where a Date Picker chip would be cut off at the bar's edge. A Select
-chip is a system menu button, which iOS draws outside the bar's clipping.
-The row still scrolls and the peek still works. Android cuts every chip off
-at the bar's edge.
 
 ## Compatibility
 

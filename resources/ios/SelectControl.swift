@@ -28,9 +28,81 @@ struct FirstlightSelectTokens {
     }
 }
 
+/// The system menu of a Select chip's options. SwiftUI's `Menu` opens on
+/// touch down, so a drag that started on a chip opened the menu instead of
+/// scrolling a Chip Bar, and on iOS 27 it drew past the bar's clipping. This
+/// clear UIKit button sits over the SwiftUI-drawn chip and takes no touches
+/// itself: a SwiftUI tap, which gives way to a scroll, opens its menu, as
+/// does VoiceOver's activate.
+struct FirstlightSelectMenuButton: UIViewRepresentable {
+    struct Option: Equatable {
+        let title: String
+        let selected: Bool
+        let enabled: Bool
+    }
+
+    /// Lets the tap that SwiftUI recognises reach the UIKit button.
+    final class Handle {
+        fileprivate weak var button: UIButton?
+
+        func open() {
+            guard let button, button.isEnabled else { return }
+            button.performPrimaryAction()
+        }
+    }
+
+    let handle: Handle
+    let options: [Option]
+    let enabled: Bool
+    let accessibilityLabel: String
+    let accessibilityValue: String
+    let accessibilityHint: String
+    let onSelection: (Int) -> Void
+
+    func makeUIView(context: Context) -> MenuButton {
+        let button = MenuButton(type: .custom)
+        button.showsMenuAsPrimaryAction = true
+        button.isUserInteractionEnabled = false
+        button.isAccessibilityElement = true
+        button.accessibilityTraits = .button
+        handle.button = button
+        return button
+    }
+
+    /// Exactly the chip it covers.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: MenuButton, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func updateUIView(_ button: MenuButton, context: Context) {
+        handle.button = button
+        button.isEnabled = enabled
+        button.accessibilityLabel = accessibilityLabel
+        button.accessibilityValue = accessibilityValue
+        button.accessibilityHint = accessibilityHint.isEmpty ? nil : accessibilityHint
+        button.menu = UIMenu(children: options.indices.map { index in
+            let option = options[index]
+            return UIAction(
+                title: option.title,
+                attributes: option.enabled ? [] : .disabled,
+                state: option.selected ? .on : .off
+            ) { _ in onSelection(index) }
+        })
+    }
+
+    final class MenuButton: UIButton {
+        override func accessibilityActivate() -> Bool {
+            guard isEnabled else { return false }
+            performPrimaryAction()
+            return true
+        }
+    }
+}
+
 struct FirstlightSelectField: View {
     @State private var searchPresented = false
     @State private var searchQuery = ""
+    @State private var menuHandle = FirstlightSelectMenuButton.Handle()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let labels: [String]
@@ -97,20 +169,33 @@ struct FirstlightSelectField: View {
             .accessibilityLabel(groupAccessibilityLabel)
             .accessibilityValue(selectedLabel ?? placeholder)
             .accessibilityHint(accessibilityHint)
+        } else if chip {
+            // See `FirstlightSelectMenuButton` for why a chip is not a `Menu`.
+            triggerLabel
+                .accessibilityHidden(true)
+                .overlay {
+                    FirstlightSelectMenuButton(
+                        handle: menuHandle,
+                        options: labels.indices.map { index in
+                            FirstlightSelectMenuButton.Option(
+                                title: labels[index],
+                                selected: isSelected(index),
+                                enabled: isOptionEnabled(index)
+                            )
+                        },
+                        enabled: !disabled,
+                        accessibilityLabel: groupAccessibilityLabel,
+                        accessibilityValue: selectedLabel ?? placeholder,
+                        accessibilityHint: accessibilityHint,
+                        onSelection: select
+                    )
+                    .allowsHitTesting(false)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { menuHandle.open() }
         } else {
             Menu {
-                ForEach(labels.indices, id: \.self) { index in
-                    Button {
-                        select(index)
-                    } label: {
-                        if isSelected(index) {
-                            Label(labels[index], systemImage: "checkmark")
-                        } else {
-                            Text(labels[index])
-                        }
-                    }
-                    .disabled(!isOptionEnabled(index))
-                }
+                menuItems
             } label: {
                 triggerLabel
             }
@@ -119,6 +204,22 @@ struct FirstlightSelectField: View {
             .accessibilityLabel(groupAccessibilityLabel)
             .accessibilityValue(selectedLabel ?? placeholder)
             .accessibilityHint(accessibilityHint)
+        }
+    }
+
+    @ViewBuilder
+    private var menuItems: some View {
+        ForEach(labels.indices, id: \.self) { index in
+            Button {
+                select(index)
+            } label: {
+                if isSelected(index) {
+                    Label(labels[index], systemImage: "checkmark")
+                } else {
+                    Text(labels[index])
+                }
+            }
+            .disabled(!isOptionEnabled(index))
         }
     }
 

@@ -72,7 +72,7 @@ During development, a blank visible label and blank `a11y-label` emit an actiona
 
 ## Platform expression
 
-- iOS uses a SwiftUI `Menu` for compact collections. Searchable collections open a native sheet with SwiftUI search and checkmarked option rows.
+- iOS uses a SwiftUI `Menu` for compact collections. A chip draws itself in SwiftUI and opens the same system menu from a UIKit button on a tap that gives way to scrolling, so it clips inside a horizontal scroll view and a drag that starts on it scrolls. Searchable collections open a native sheet with SwiftUI search and checkmarked option rows.
 - Android uses Material 3 `ExposedDropdownMenuBox` for compact collections. Searchable collections open a Material dialog with a search field and radio option rows.
 
 Both renderers inherit NativePHP semantic theme tokens and share the same stable value, disabled-option, threshold, event, and reconciliation semantics.

@@ -96,15 +96,6 @@ a child other than Select or Date Picker, or with a child that sets
 and error text, disabled and loading state, icons, sizes, `scrollable`,
 `horizontal`, `a11y-hint`, and press or other gesture directives.
 
-## Known issue on iOS
-
-On the iOS 27 simulator, a Select chip draws past the bar's edge: the
-Provider chip in the screenshots below runs over the screen's padding to its
-edge, where a Date Picker chip would be cut off at the bar's edge. A Select
-chip is a system menu button, which iOS draws outside the bar's clipping.
-The row still scrolls and the peek still works. Android cuts every chip off
-at the bar's edge.
-
 ## Compatibility
 
 Chip Bar supports the versions listed in the current
