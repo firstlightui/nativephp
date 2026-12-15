@@ -142,6 +142,15 @@ class Select extends Element
         return $this;
     }
 
+    /** A Chip Bar presents its Selects as chips; an explicit field variant there is a mistake. */
+    public function presentAsChip(): void
+    {
+        if (($this->fieldProps['variant'] ?? 'chip') !== 'chip') {
+            throw new InvalidArgumentException('Firstlight Select in a Chip Bar is always a chip; remove `variant="field"`.');
+        }
+        $this->fieldProps['variant'] = 'chip';
+    }
+
     public function label(string $value): static
     {
         $this->fieldProps['label'] = $value;

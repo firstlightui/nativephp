@@ -362,6 +362,14 @@ it('registers the production component catalogue with canonical renderers', func
             'ios_renderer' => 'ToolbarItemRenderer',
             'self_closing' => true,
         ],
+        [
+            'type' => 'firstlight.chip-bar',
+            'element' => 'FirstlightUI\\Elements\\ChipBar',
+            'blade' => 'FirstlightUI\\Components\\ChipBar',
+            'android_renderer' => 'dev.firstlightui.plugins.firstlight_ui.ui.ChipBarRenderer',
+            'ios_renderer' => 'ChipBarRenderer',
+            'self_closing' => false,
+        ],
     ]);
 });
 

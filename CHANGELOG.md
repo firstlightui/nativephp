@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Chip Bar: `<firstlight:chip-bar a11y-label="…" :peek="$token">` puts Select and Date Picker chips in one row that scrolls sideways. With a new `peek` token, the row slides up to 48 points toward the hidden chips and back once, about 0.6 seconds after it appears. It does not move under Reduce Motion (iOS), Remove animations (Android), VoiceOver, Switch Control or TalkBack, and a touch stops it without sliding back. Children always present as chips. Apps need a new native build to use it.
+
 ## 1.3.0 - 2026-12-12
 
 First stable 1.3 release. It includes every change from 1.3.0-beta1 to 1.3.0-beta9 below, plus these documentation changes.

@@ -165,6 +165,15 @@ final class DatePicker extends Element
         return $this;
     }
 
+    /** A Chip Bar presents its Date Pickers as chips; an explicit field variant there is a mistake. */
+    public function presentAsChip(): void
+    {
+        if (($this->inputProps['variant'] ?? 'chip') !== 'chip') {
+            throw new InvalidArgumentException('Date Picker in a Chip Bar is always a chip; remove `variant="field"`.');
+        }
+        $this->inputProps['variant'] = 'chip';
+    }
+
     public function displayText(string $value): static
     {
         if (trim($value) === '') {

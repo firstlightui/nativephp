@@ -452,6 +452,16 @@
                 "ios-light": "docs/screenshots/ipad-date-picker/ios-light.png",
                 "ios-dark": "docs/screenshots/ipad-date-picker/ios-dark.png"
             }
+        },
+        "chip-bar": {
+            "route": "/captures/chip-bar",
+            "test": "php artisan test tests/Feature/ChipBarShowcaseTest.php",
+            "outputs": {
+                "ios-light": "docs/screenshots/chip-bar/ios-light.png",
+                "ios-dark": "docs/screenshots/chip-bar/ios-dark.png",
+                "android-light": "docs/screenshots/chip-bar/android-light.png",
+                "android-dark": "docs/screenshots/chip-bar/android-dark.png"
+            }
         }
     }
 }
