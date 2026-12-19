@@ -9,6 +9,8 @@ use Native\Mobile\Edge\Element;
 
 class SearchField extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.search-field';
 
     /** @var array<string, mixed> */
@@ -31,6 +33,8 @@ class SearchField extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         $this->rejectUnsupportedAttributes($attrs);
 
         foreach (['value', 'placeholder'] as $prop) {

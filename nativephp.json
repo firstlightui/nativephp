@@ -340,6 +340,12 @@
             "android": "dev.firstlightui.plugins.firstlight_ui.FirstlightHapticsFunctions.SetEnabled",
             "ios": "FirstlightHapticsFunctions.SetEnabled",
             "description": "Turn every Firstlight haptic on or off for this install"
+        },
+        {
+            "name": "Firstlight.Haptics.IsEnabled",
+            "android": "dev.firstlightui.plugins.firstlight_ui.FirstlightHapticsFunctions.IsEnabled",
+            "ios": "FirstlightHapticsFunctions.IsEnabled",
+            "description": "Read the Firstlight haptics preference for this install"
         }
     ],
     "android": {

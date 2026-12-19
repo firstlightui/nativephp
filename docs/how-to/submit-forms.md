@@ -4,6 +4,7 @@ description: Validate Firstlight fields, run a PHP action once, and publish succ
 type: how-to
 audience: consumer
 sources:
+  - src/Haptics/HapticsManager.php
   - src/Concerns/SubmitsForms.php
   - src/Concerns/ValidatesFields.php
   - src/Elements/Callout.php
@@ -129,6 +130,13 @@ $this->submit(
 
 Other unexpected exceptions from the callable are not converted to Feedback or
 swallowed.
+
+## Confirm the save
+
+Use `<firstlight:button confirmation-haptic="on" @press="save">Save</firstlight:button>`
+to confirm a successful submit even without a success message. Use `off` to
+show success Feedback silently. Neither choice suppresses validation errors.
+See [Play haptics](play-haptics.md) for inherited defaults and user settings.
 
 ## Loading and duplicate submissions
 

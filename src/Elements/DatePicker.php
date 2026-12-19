@@ -12,6 +12,8 @@ use Throwable;
 
 final class DatePicker extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.date-picker';
 
     private const EXCLUDED_ATTRIBUTES = [
@@ -44,6 +46,8 @@ final class DatePicker extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::EXCLUDED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Date Picker does not support the `{$attribute}` attribute.");

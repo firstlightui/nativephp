@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta3 - 2026-12-19
+
+### Added
+
+- Use `confirmation-haptic="on"` to confirm a successful submit or deletion without a message. Use `off` to silence success feedback or `inherit` to follow `firstlight.haptics.confirmation`. List and toolbar actions can override their control with `confirmationHaptic`. Existing touch haptics and defaults are unchanged.
+- `Haptics::isEnabled()` reads the user's app-wide choice on iOS and Android. Rebuild the native app to use the getter. See [Play haptics](https://firstlightui.dev/docs/how-to/play-haptics).
+
 ## 1.4.0-beta2 - 2026-12-15
 
 ### Fixed

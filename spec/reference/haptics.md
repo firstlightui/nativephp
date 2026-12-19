@@ -4,6 +4,11 @@ description: Current haptic vocabulary, its iOS and Android patterns, component 
 status: current
 audience: maintainer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
+  - src/Haptics/ConfirmationCallbacks.php
+  - src/Concerns/SubmitsForms.php
+  - src/Concerns/DestroysListItems.php
+  - resources/ios/FirstlightHapticsFunctions.swift
   - src/Haptics/Haptic.php
   - src/Haptics/HapticsManager.php
   - src/Haptics/HapticsFake.php
@@ -76,8 +81,24 @@ tick, click or heavy click.
 | Feedback | `success` / `warning` / `danger` play their outcome when sent during an interaction | Same |
 | Validation alert | `error` on a press or submit | Same |
 
-Mobile UI draws pull-to-refresh, list swipe actions and `native:pressable`, so
-Firstlight adds nothing to them. On Android they stay silent.
+Firstlight adds no touch haptic to pull-to-refresh, list swipes or
+`native:pressable`. A PHP action can still confirm its result.
+
+## Confirmation policy
+
+`confirmation-haptic` (alias `confirmationHaptic`) accepts `on`, `off`,
+`inherit` or a bound nullable boolean. `confirmationHaptic(?bool)` is the
+fluent equivalent. PHP registers distinct callbacks for different choices
+even when the method matches. Renderers receive no new presentation prop.
+
+An explicit dialog override wins over the initiating action descriptor,
+then its control, then `firstlight.haptics.confirmation`. Null inherits.
+An unset default preserves success Feedback and explicit PHP success calls
+during an interaction. False mutes both. True also confirms a synchronous
+`submit()` or `confirmDestructiveListAction()` without a message unless the
+callback returned strict false or Feedback already handled the outcome,
+including `withoutHaptic()`. Ordinary handler returns and asynchronous work
+do not generate automatic outcomes. Escaping exceptions discard pending success.
 
 ## Interaction rules
 
@@ -89,6 +110,10 @@ only inside an interaction, unless sent `withoutHaptic()`. Bridge failures are
 swallowed: a haptic never breaks the interaction that played it.
 
 ## Settings
+
+`Haptics::isEnabled()` reads `Firstlight.Haptics.IsEnabled` after a native
+rebuild. This returns the install switch, not OS permission or hardware
+support. Missing settings or an unavailable bridge default to true.
 
 `Haptics::setEnabled(bool)` stores the app's switch natively, in
 `SharedPreferences` (`firstlight_haptics`) on Android and `UserDefaults`

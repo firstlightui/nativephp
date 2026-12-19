@@ -11,6 +11,8 @@ use Throwable;
 
 final class CodeEditor extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.code-editor';
 
     private const LANGUAGES = ['plain', 'json', 'yaml', 'env'];
@@ -86,6 +88,8 @@ final class CodeEditor extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::EXCLUDED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Code Editor does not support the `{$attribute}` attribute.");

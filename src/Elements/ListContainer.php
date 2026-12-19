@@ -8,6 +8,8 @@ use Native\Mobile\Edge\Element;
 
 class ListContainer extends \Native\Mobile\UI\Elements\NativeList
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.list';
 
     /** @var list<string> */
@@ -47,6 +49,8 @@ class ListContainer extends \Native\Mobile\UI\Elements\NativeList
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::UNSUPPORTED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException(

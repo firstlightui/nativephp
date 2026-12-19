@@ -28,6 +28,9 @@ Firstlight includes Button because consumers reasonably expect a coherent UI lib
 
 ## Public API
 
+`haptic` requests immediate native touch feedback. `confirmation-haptic`
+controls [success feedback](../reference/haptics.md) in PHP independently.
+
 ```blade
 <firstlight:button
     variant="primary"

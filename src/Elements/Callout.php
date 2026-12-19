@@ -11,6 +11,8 @@ use Native\Mobile\Edge\Element;
 
 final class Callout extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.callout';
 
     /** @var list<string> */
@@ -80,6 +82,8 @@ final class Callout extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::UNSUPPORTED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException(

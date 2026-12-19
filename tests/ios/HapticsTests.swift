@@ -44,6 +44,7 @@ final class HapticsTests: XCTestCase {
 
         _ = try FirstlightHapticsFunctions.SetEnabled().execute(parameters: ["enabled": false])
         XCTAssertFalse(FirstlightHaptics.isEnabled)
+        XCTAssertEqual(try FirstlightHapticsFunctions.IsEnabled().execute(parameters: [:])["enabled"] as? Bool, false)
         _ = try FirstlightHapticsFunctions.SetEnabled().execute(parameters: ["enabled": true])
         XCTAssertTrue(FirstlightHaptics.isEnabled)
     }

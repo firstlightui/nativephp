@@ -97,6 +97,10 @@ Only `send()` records feedback, not builder creation. Same-ID updates are separa
 
 ## Tones
 
+The initiating control's `confirmation-haptic="off"` silences the success
+haptic without hiding the message. Warnings and errors still play. An explicit
+`withoutHaptic()` keeps the item silent even when confirmation is on.
+
 The four factories are the complete tone API:
 
 - `message()` uses `default` for neutral application information.

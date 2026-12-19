@@ -9,7 +9,6 @@ use FirstlightUI\Media\MediaValue;
 use FirstlightUI\Validation\ErrorSummary;
 use FirstlightUI\Validation\FieldErrorBag;
 use FirstlightUI\Validation\ValidationAlert;
-use Illuminate\Container\Container;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory as ValidatorFactory;
@@ -96,11 +95,14 @@ trait ValidatesFields
     /** Collapse the outcome haptics of a call that skips dispatchUiEvent(), such as the test harness's call(). */
     public function __invokeInteraction(string $method, array $parameters, ActionSource $source = ActionSource::Interaction): mixed
     {
-        $haptics = $this->interactionHaptics();
+        $haptics = HapticsManager::current();
         $haptics?->beginInteraction();
 
         try {
             return parent::__invokeInteraction($method, $parameters, $source);
+        } catch (Throwable $exception) {
+            $haptics?->discardSuccess();
+            throw $exception;
         } finally {
             $haptics?->endInteraction();
         }
@@ -139,8 +141,9 @@ trait ValidatesFields
 
         // Outcome haptics played while handling the event, including the
         // validation alert's, collapse to the strongest when it ends.
-        $haptics = $this->interactionHaptics();
-        $haptics?->beginInteraction();
+        $haptics = HapticsManager::current();
+        $callback = $this->nativeCallbacks->resolve((int) ($event['callback_id'] ?? 0));
+        $haptics?->beginInteraction($callback['confirmationHaptic'] ?? null);
 
         try {
             try {
@@ -156,16 +159,12 @@ trait ValidatesFields
                 // A nested dispatch (for example to a child owner) reports to the outermost one.
                 $this->recordFailedValidation($failed);
             }
+        } catch (Throwable $exception) {
+            $haptics?->discardSuccess();
+            throw $exception;
         } finally {
             $haptics?->endInteraction();
         }
-    }
-
-    private function interactionHaptics(): ?HapticsManager
-    {
-        $container = Container::getInstance();
-
-        return $container->bound(HapticsManager::class) ? $container->make(HapticsManager::class) : null;
     }
 
     /**
@@ -196,13 +195,14 @@ trait ValidatesFields
 
         // A rejected submission buzzes; live revalidation while typing does not.
         if ($submission) {
-            $this->interactionHaptics()?->play(Haptic::Error);
+            HapticsManager::current()?->play(Haptic::Error);
         }
     }
 
     /** Record hand-thrown messages without replacing a bag already updated by upstream validation. */
     protected function storeValidationException(ValidationException $exception): void
     {
+        HapticsManager::current()?->discardSuccess();
         if ($exception !== $this->recordedValidationException) {
             $this->errorBag = $exception->validator->errors();
             $this->recordFailedValidation($this->errorBag->keys());

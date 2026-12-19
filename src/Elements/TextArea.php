@@ -10,6 +10,8 @@ use Throwable;
 
 final class TextArea extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.text-area';
 
     private const EXCLUDED_ATTRIBUTES = [
@@ -48,6 +50,8 @@ final class TextArea extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::EXCLUDED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Text Area does not support the `{$attribute}` attribute.");

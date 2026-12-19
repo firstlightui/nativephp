@@ -148,7 +148,7 @@ Concerns on `NativeComponent` connect Laravel to the native controls:
 - [`DestroysListItems`](https://firstlightui.dev/docs/how-to/destroy-list-items): authorized, confirmed deletion of List rows by stable key.
 - [`ScreenAssertions`](https://firstlightui.dev/docs/how-to/test-screens): Pest checks for field errors, List rows, Confirmation Dialogs, and Feedback on NativePHP's `Native::test()` harness, plus `php artisan make:firstlight-screen` to scaffold a screen and its test.
 
-Controls, Feedback and validation play each platform's own haptics, and follow the device's haptics setting. Buttons stay silent unless they set `haptic`, such as `keypress` on a PIN keypad, and `Haptics::success()` plays an outcome from PHP. See [Play haptics](https://firstlightui.dev/docs/how-to/play-haptics).
+Use `haptic="keypress"` for immediate touch feedback or `confirmation-haptic="on"` to confirm a successful submit or deletion. Controls inherit the app default. The user's app switch and system settings take precedence. See [Play haptics](https://firstlightui.dev/docs/how-to/play-haptics).
 
 Firstlight-owned labels use Laravel's lang files, and Date and Time pickers inherit the application locale and timezone. See [Localize chrome](https://firstlightui.dev/docs/how-to/localize).
 

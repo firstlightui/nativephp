@@ -55,15 +55,20 @@ final class HapticsFake extends HapticsManager
         Assert::assertSame([], $this->played, 'Haptics were played unexpectedly.');
     }
 
-    protected function call(string $function, array $payload): void
+    public function isEnabled(): bool
+    {
+        return $this->enabled ?? true;
+    }
+
+    protected function call(string $function, array $payload): ?string
     {
         if ($function === self::SET_ENABLED) {
             $this->enabled = (bool) $payload['enabled'];
-
-            return;
+        } elseif ($this->isEnabled()) {
+            $this->played[] = $payload;
         }
 
-        $this->played[] = $payload;
+        return null;
     }
 
     private function count(Haptic $haptic): int

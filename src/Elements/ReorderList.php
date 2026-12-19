@@ -17,6 +17,8 @@ use Native\Mobile\Icon\IconResolver;
  */
 class ReorderList extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     public const MAX_ITEMS = 20;
 
     protected string $type = 'firstlight.reorder-list';
@@ -46,6 +48,8 @@ class ReorderList extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (['selected', 'multiple', 'options', '_press', '_submit'] as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Firstlight Reorder List `{$attribute}` is not supported.");

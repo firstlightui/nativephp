@@ -26,7 +26,7 @@ it('registers the Feedback Center root host and only the haptics bridge function
         ->and($manifest['android']['init_function'])->toBe('dev.firstlightui.plugins.firstlight_ui.registerFirstlightUI')
         ->and($manifest['android'])->not->toHaveKey('bridge_functions')
         ->and($manifest['ios'])->not->toHaveKey('bridge_functions')
-        ->and(array_column($manifest['bridge_functions'], 'name'))->toBe(['Firstlight.Haptics.Play', 'Firstlight.Haptics.SetEnabled']);
+        ->and(array_column($manifest['bridge_functions'], 'name'))->toBe(['Firstlight.Haptics.Play', 'Firstlight.Haptics.SetEnabled', 'Firstlight.Haptics.IsEnabled']);
 
     $sources = fn (string $glob): string => implode("\n", array_map('file_get_contents', glob(dirname(__DIR__, 2).$glob)));
     $ios = $sources('/resources/ios/*.swift');

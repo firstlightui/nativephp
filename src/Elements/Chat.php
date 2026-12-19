@@ -21,6 +21,8 @@ use Throwable;
  */
 class Chat extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     public const MAX_MESSAGES = 500;
 
     public const MAX_ATTACHMENTS = 10;
@@ -77,6 +79,8 @@ class Chat extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (['value', '_change', '_press', '_submit'] as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Firstlight Chat `{$attribute}` is not supported; Chat only displays messages and reports intent.");

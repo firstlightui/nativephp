@@ -2,6 +2,7 @@
 
 namespace FirstlightUI\Haptics;
 
+use Illuminate\Container\Container;
 use InvalidArgumentException;
 use Throwable;
 
@@ -23,9 +24,12 @@ class HapticsManager
     /** @var list<string> */
     public const IMPACT_WEIGHTS = ['light', 'medium', 'heavy', 'soft', 'rigid'];
 
-    private int $interactionDepth = 0;
+    /** @var list<?bool> Nested dispatches inherit the initiating control's choice. */
+    private array $confirmations = [];
 
     private ?Haptic $pendingOutcome = null;
+
+    private bool $skipAutomaticConfirmation = false;
 
     public function play(Haptic|string $haptic): void
     {
@@ -36,6 +40,10 @@ class HapticsManager
         }
 
         if ($haptic->isOutcome() && $this->interacting()) {
+            if ($haptic === Haptic::Success && $this->confirmation() === false) {
+                return;
+            }
+
             if ($haptic->outcomeRank() > ($this->pendingOutcome?->outcomeRank() ?? 0)) {
                 $this->pendingOutcome = $haptic;
             }
@@ -96,21 +104,71 @@ class HapticsManager
         $this->call(self::SET_ENABLED, ['enabled' => $enabled]);
     }
 
-    /** @internal Firstlight brackets each user interaction it dispatches. */
-    public function beginInteraction(): void
+    /** The install preference, independent of OS settings and hardware. */
+    public function isEnabled(): bool
     {
-        $this->interactionDepth++;
+        $response = $this->call('Firstlight.Haptics.IsEnabled', []);
+
+        return json_decode($response ?? '', true)['enabled'] ?? true;
+    }
+
+    /** @internal */
+    public static function current(): ?self
+    {
+        $container = Container::getInstance();
+
+        return $container->bound(self::class) ? $container->make(self::class) : null;
+    }
+
+    /** @internal Firstlight brackets each user interaction it dispatches. */
+    public function beginInteraction(?bool $confirmation = null): void
+    {
+        $this->confirmations[] = $confirmation ?? $this->confirmationOverride();
+    }
+
+    /** @internal Keep the action choice separate from the app default across a dialog. */
+    public function confirmationOverride(): ?bool
+    {
+        return $this->confirmations[count($this->confirmations) - 1] ?? null;
+    }
+
+    private function confirmation(): ?bool
+    {
+        $container = Container::getInstance();
+        $config = $container->bound('config') ? $container->make('config') : null;
+
+        $default = is_callable([$config, 'get']) ? $config->get('firstlight.haptics.confirmation') : null;
+
+        return $this->confirmationOverride() ?? (is_bool($default) ? $default : null);
+    }
+
+    /** @internal Helpers without a Feedback are silent unless explicitly enabled. */
+    public function confirm(): void
+    {
+        if ($this->interacting() && ! $this->skipAutomaticConfirmation && $this->confirmation() === true) {
+            $this->success();
+        }
+    }
+
+    /** @internal */
+    public function discardSuccess(): void
+    {
+        if ($this->pendingOutcome === Haptic::Success) {
+            $this->pendingOutcome = null;
+        }
     }
 
     /** @internal */
     public function endInteraction(): void
     {
-        if ($this->interactionDepth === 0 || --$this->interactionDepth > 0) {
+        array_pop($this->confirmations);
+        if ($this->interacting()) {
             return;
         }
 
         $outcome = $this->pendingOutcome;
         $this->pendingOutcome = null;
+        $this->skipAutomaticConfirmation = false;
 
         if ($outcome !== null) {
             $this->call(self::PLAY, ['haptic' => $outcome->value]);
@@ -120,29 +178,36 @@ class HapticsManager
     /** @internal Whether PHP is handling a tap, change or submit right now. */
     public function interacting(): bool
     {
-        return $this->interactionDepth > 0;
+        return $this->confirmations !== [];
     }
 
     /** @internal Plays only when a user interaction caused it, such as a Feedback's tone. */
-    public function playForInteraction(Haptic $haptic): void
+    public function playForInteraction(Haptic $haptic, bool $play = true): void
     {
-        if ($this->interacting()) {
+        if (! $this->interacting()) {
+            return;
+        }
+
+        // A silent Feedback inside submit() must not acquire a helper buzz.
+        $this->skipAutomaticConfirmation = true;
+        if ($play) {
             $this->play($haptic);
         }
     }
 
     /** @param  array<string, mixed>  $payload */
-    protected function call(string $function, array $payload): void
+    protected function call(string $function, array $payload): ?string
     {
         if (! function_exists('nativephp_call')) {
-            return;
+            return null;
         }
 
         // A haptic is fire and forget: a device without the plugin or without
         // a haptic engine must never break the interaction that played it.
         try {
-            nativephp_call($function, json_encode($payload, JSON_THROW_ON_ERROR));
+            return nativephp_call($function, json_encode((object) $payload, JSON_THROW_ON_ERROR));
         } catch (Throwable) {
+            return null;
         }
     }
 }

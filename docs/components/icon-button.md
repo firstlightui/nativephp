@@ -4,6 +4,7 @@ description: Public API, variants, sizes, loading and disabled states, accessibi
 type: reference
 audience: consumer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
   - spec/components/icon-button.md
   - src/Components/IconButton.php
   - src/Elements/IconButton.php
@@ -46,6 +47,7 @@ Icon Button is self-closing and has no visible text slot. Use
 
 | API | Accepted type | Purpose |
 | --- | --- | --- |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the [success haptic](../how-to/play-haptics.md) after the action, independently of touch feedback. |
 | `icon` | non-empty `string` | Required shared icon name and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `icon-ios` | `IosSymbol|string` | Optional iOS override. |
 | `icon-android` | `AndroidSymbol|string` | Optional Android override; typed filled or outlined variants are preserved on the wire. |
@@ -77,7 +79,7 @@ public function addItem(): void
 Icon Button has no `value`, `native:model`, or `@change`. Disabled and loading
 buttons do not emit. Programmatic publications never emit a press.
 
-Icon Button plays no haptic unless it sets `haptic`, which plays on the device
+Icon Button stays silent on tap unless it sets `haptic`, which plays on the device
 as the tap lands, without waiting for PHP: on touch down on Android, and as the
 tap fires on iOS. A keypad's delete key uses `haptic="keypress"`.
 

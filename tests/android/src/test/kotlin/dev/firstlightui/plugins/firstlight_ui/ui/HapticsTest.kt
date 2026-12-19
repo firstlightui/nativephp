@@ -14,12 +14,14 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.nativephp.mobile.ui.nativerender.GenericProps
 import com.nativephp.mobile.ui.nativerender.NativeElementBridge
 import com.nativephp.mobile.ui.nativerender.NativeUINode
+import dev.firstlightui.plugins.firstlight_ui.FirstlightHapticsFunctions
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 
 class HapticMappingTest {
@@ -66,6 +68,12 @@ class HapticMappingTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HapticRendererTest {
+    @Test fun `bridge reads the install preference used by the player`() {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        FirstlightHapticsFunctions.SetEnabled(activity).execute(mapOf("enabled" to false))
+        assertEquals(false, FirstlightHapticsFunctions.IsEnabled(activity).execute(emptyMap())["enabled"])
+    }
+
     @After fun reset() {
         NativeElementBridge.onPressEvent = null
         FirstlightHaptics.setEnabled(RuntimeEnvironment.getApplication(), true)

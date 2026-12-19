@@ -3,6 +3,7 @@
 namespace FirstlightUI\Elements;
 
 use FirstlightUI\Elements\Concerns\AcceptsHaptic;
+use FirstlightUI\Haptics\ConfirmationCallbacks;
 use InvalidArgumentException;
 use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\Element;
@@ -21,7 +22,7 @@ final class ToolbarItem extends Element
     protected string $type = 'firstlight.toolbar-item';
 
     /** @var list<string> */
-    private const MENU_KEYS = ['method', 'label', 'icon', 'ios', 'android', 'role', 'disabled'];
+    private const MENU_KEYS = ['method', 'label', 'icon', 'ios', 'android', 'role', 'disabled', 'confirmationHaptic'];
 
     /** @var list<string> */
     private const UNSUPPORTED_ATTRIBUTES = [
@@ -165,6 +166,9 @@ final class ToolbarItem extends Element
             if (! is_array($item) || array_diff(array_keys($item), self::MENU_KEYS) !== []) {
                 throw new InvalidArgumentException('Firstlight Toolbar Item `menu` accepts arrays with '.implode(', ', self::MENU_KEYS).' only.');
             }
+            if (isset($item['confirmationHaptic']) && ! is_bool($item['confirmationHaptic'])) {
+                throw new InvalidArgumentException('Toolbar Item menu `confirmationHaptic` must be a boolean or null.');
+            }
             foreach (['method', 'label'] as $key) {
                 if (! is_string($item[$key] ?? null) || trim($item[$key]) === '') {
                     throw new InvalidArgumentException("Firstlight Toolbar Item menu items require a non-empty `{$key}`.");
@@ -223,7 +227,7 @@ final class ToolbarItem extends Element
                 $disabled = $item['disabled'] ?? false;
                 $resolved[] = [
                     // Disabled items register no callback, so no renderer can dispatch them.
-                    'cb' => $disabled ? 0 : $registry->register($item['method']),
+                    'cb' => $disabled ? 0 : ConfirmationCallbacks::forAction($registry, $item['confirmationHaptic'] ?? null)->register($item['method']),
                     'label' => $item['label'],
                     'icon' => $icon['icon'] ?? '',
                     'icon_variant' => $icon['variant'] ?? '',

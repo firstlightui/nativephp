@@ -38,6 +38,11 @@ object FirstlightHapticsFunctions {
         }
     }
 
+    class IsEnabled(private val activity: Activity) : BridgeFunction {
+        override fun execute(parameters: Map<String, Any>): Map<String, Any> =
+            mapOf("enabled" to FirstlightHaptics.isEnabled(activity))
+    }
+
     /** `{"enabled": false}` turns every Firstlight haptic off for this install. */
     class SetEnabled(private val activity: Activity) : BridgeFunction {
         override fun execute(parameters: Map<String, Any>): Map<String, Any> {

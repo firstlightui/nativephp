@@ -14,6 +14,8 @@ use Throwable;
 
 class ChoiceGroup extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.choice-group';
 
     /** @var list<string> */
@@ -55,6 +57,8 @@ class ChoiceGroup extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         $this->assertCompatibleAttributes($attrs);
 
         if (array_key_exists('variant', $attrs)) {

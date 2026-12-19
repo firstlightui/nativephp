@@ -30,6 +30,9 @@ arrange List Items; swipe-enabled rows require a List host.
 
 ## Public API
 
+`confirmation-haptic` controls [success feedback](../reference/haptics.md)
+for the row. Swipe and context menu descriptors can override it per callback.
+
 ```blade
 <firstlight:list-item
     headline="Account"
@@ -123,7 +126,7 @@ non-icon arbitrary colours, elevation, typography, and child content.
 
 List Item accepts `leading-actions` / `trailing-actions`, camelCase aliases, and
 fluent `leadingActions(array)` / `trailingActions(array)`. Each action requires
-non-empty string `method` and `label`. Optional keys are `icon`, `ios`, `android`,
+non-empty string `method` and `label`. Optional keys are `icon`, `ios`, `android`, nullable boolean `confirmationHaptic`,
 and `role` (empty or `destructive`). Platform icon overrides require a shared
 fallback and use the official IconResolver; Android variant metadata survives
 publication. Unknown keys and malformed descriptors fail before publication.
@@ -161,7 +164,7 @@ its long press, so the menu attaches to it.
 
 List Item accepts `context-menu`, the `contextMenu` alias, and fluent
 `contextMenu(array)`. Each item requires non-empty string `method` and `label`.
-Optional keys are `icon`, `ios`, `android`, `role` (empty or `destructive`), and
+Optional keys are `icon`, `ios`, `android`, nullable boolean `confirmationHaptic`, `role` (empty or `destructive`), and
 `disabled` (bool). Icon overrides require a shared fallback and resolve through
 IconResolver. Unknown keys (including nested `items`) and malformed values fail
 before publication. An empty array publishes nothing.

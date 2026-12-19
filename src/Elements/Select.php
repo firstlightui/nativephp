@@ -15,6 +15,8 @@ use Throwable;
 
 class Select extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.select';
 
     private const SEARCH_THRESHOLD = 13;
@@ -61,6 +63,8 @@ class Select extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         $this->assertCompatibleAttributes($attrs);
 
         if (array_key_exists('variant', $attrs)) {

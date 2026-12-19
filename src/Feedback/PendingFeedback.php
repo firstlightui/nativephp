@@ -3,7 +3,6 @@
 namespace FirstlightUI\Feedback;
 
 use FirstlightUI\Haptics\HapticsManager;
-use Illuminate\Container\Container;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -70,10 +69,8 @@ final class PendingFeedback
         // Only Feedback a tap, change or submit caused plays; resume, sync
         // and connectivity notices stay silent.
         $haptic = $this->tone->haptic();
-        $container = Container::getInstance();
-
-        if ($this->haptic && $haptic !== null && $container->bound(HapticsManager::class)) {
-            $container->make(HapticsManager::class)->playForInteraction($haptic);
+        if ($haptic !== null) {
+            HapticsManager::current()?->playForInteraction($haptic, $this->haptic);
         }
 
         return $id;

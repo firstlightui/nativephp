@@ -12,6 +12,8 @@ use InvalidArgumentException;
  */
 trait AcceptsHaptic
 {
+    use AcceptsConfirmationHaptic;
+
     /** Whether `haptic` names what a press plays, rather than only silencing a default. */
     protected function hapticPlaysOnPress(): bool
     {
@@ -39,6 +41,7 @@ trait AcceptsHaptic
      */
     protected function applyHapticAttribute(array $attrs): array
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
         if (array_key_exists('haptic', $attrs)) {
             if (! is_string($attrs['haptic']) && ! $attrs['haptic'] instanceof Haptic) {
                 throw new InvalidArgumentException('`haptic` must name a haptic, such as `keypress` or `none`.');

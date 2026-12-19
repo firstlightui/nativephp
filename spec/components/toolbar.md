@@ -29,10 +29,11 @@ tab bars, top bars, navigation stacks and `<native:fab>` stay Mobile UI chrome.
 
 Toolbar takes no props and one to five regular items plus at most one
 `primary` item. Toolbar Item takes `icon` with `-ios` / `-android` overrides,
-`a11y-label` (required), `primary`, `disabled`, `badge`, `haptic`, and exactly
+`a11y-label` (required), `primary`, `disabled`, `badge`, `haptic`,
+[`confirmation-haptic`](../reference/haptics.md), and exactly
 one of `@press` or `menu`. Menu
 entries take `method`, `label`, `icon`, `ios`, `android`, `role`
-(`destructive`) and `disabled`; disabled entries register no callback.
+(`destructive`), nullable boolean `confirmationHaptic` and `disabled`; disabled entries register no callback.
 
 Wire: `firstlight.toolbar` publishes no props and a zero-size absolute layout.
 `firstlight.toolbar-item` publishes `icon`, `icon_variant`, `primary`,

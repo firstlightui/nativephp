@@ -4859,6 +4859,13 @@ $this->submit(
 Other unexpected exceptions from the callable are not converted to Feedback or
 swallowed.
 
+## Confirm the save
+
+Use `<firstlight:button confirmation-haptic="on" @press="save">Save</firstlight:button>`
+to confirm a successful submit even without a success message. Use `off` to
+show success Feedback silently. Neither choice suppresses validation errors.
+See [Play haptics](play-haptics.md) for inherited defaults and user settings.
+
 ## Loading and duplicate submissions
 
 `$submitting` is `true` while validation and the callable run. Re-entering
@@ -5183,6 +5190,13 @@ destroy callable, removes the row from `$listItems`, and optionally sends
 success Feedback.
 
 Keys must be stable identities such as model ids. Do not pass loop indexes.
+
+## Confirm the deletion by touch
+
+Set `confirmation-haptic="on"` on the initiating row or `'confirmationHaptic' => true`
+on its Delete action. The helper remembers the choice until confirmation.
+Only a successful deletion requests the success haptic. An explicit dialog
+setting overrides the row and action. See [Play haptics](play-haptics.md).
 
 ## Keep denied rows visible
 
@@ -5815,6 +5829,73 @@ tap caused, such as a sync result or a reconnect notice, stays silent too. When
 one interaction ends in several outcomes, such as a success Feedback and then a
 failed `validate()`, only the strongest plays: error over warning over success.
 
+## Confirm a successful action
+
+Use `confirmation-haptic` when the result matters. Even `haptic="success"`
+plays **before** PHP runs. Set both only if you want two separate cues.
+
+```blade
+<firstlight:button confirmation-haptic="on" @press="save">Save</firstlight:button>
+<firstlight:button confirmation-haptic="off" @press="save">Save quietly</firstlight:button>
+```
+
+```php
+public function save(): void
+{
+    $this->submit(action: fn () => $this->post->save());
+}
+```
+
+Both buttons run the same action. Only the first requests a success haptic
+when the save completes. Keep a visible result for people who can't feel it.
+Firstlight doesn't infer success from a normal event handler returning or a
+job entering a queue. For a custom handler, send success Feedback or call
+`Haptics::success()` when you know the operation succeeded.
+
+Set the app default in `config/firstlight.php`:
+
+```php
+return ['haptics' => ['confirmation' => true]];
+```
+
+| Control | App default | Success Feedback or `Haptics::success()` during the interaction | Successful submit or confirmed deletion without Feedback |
+| --- | --- | --- | --- |
+| `inherit` or omitted | unset or `null` | Plays | Silent |
+| `on` | any | Plays | Plays |
+| `off` | any | Silent | Silent |
+| `inherit` or omitted | `true` | Plays | Plays |
+| `inherit` or omitted | `false` | Silent | Silent |
+
+Interactive Firstlight controls also accept `:confirmation-haptic="$enabled"`
+or `->confirmationHaptic($enabled)` in PHP (`true`, `false` or `null` to
+inherit). This choice affects success only. Warnings, validation errors and
+touch haptics keep their own rules. `withoutHaptic()` silences that Feedback
+and prevents a helper from adding an automatic confirmation in its place.
+
+For a List Item swipe or context menu, or a Toolbar Item menu, set
+`confirmationHaptic` on the individual action:
+
+```blade
+<firstlight:list>
+    <firstlight:list-item
+        headline="Sample note"
+        confirmation-haptic="off"
+        @press="requestDestroy(42)"
+        :trailing-actions="[['method' => 'requestDestroy(42)', 'label' => 'Delete', 'role' => 'destructive', 'confirmationHaptic' => true]]"
+    />
+</firstlight:list>
+```
+
+With the [destructive list helpers](destroy-list-items.md), tapping the row
+requests a quiet deletion. Swiping and choosing Delete requests a haptic
+only after `confirmDestructiveListAction()` succeeds. Opening or cancelling
+the dialog never confirms a deletion. An explicit dialog choice wins over
+the action, then the control, then the app default. `null` inherits.
+
+For both helpers, returning `false` from the callback skips only the automatic
+no-message haptic. It doesn't stop a success message or row removal. Throw
+on failure. An exception escaping the interaction drops any pending success.
+
 ## Give a keypad or button a touch haptic
 
 Set `haptic` on a Button or Icon Button. The device plays it as the tap lands,
@@ -5862,10 +5943,41 @@ on the control for anything that should feel instant.
 
 - Send a Feedback without its haptic: `Feedback::danger('Not saved')->withoutHaptic()->send()`.
 - Silence a control's default: `<firstlight:switch haptic="none" ... />`. Controls
-  other than Button and Icon Button accept only `none`. On iOS this does not
+  with a touch default accept `none`. Toolbar Item also accepts named patterns.
+  On iOS this does not
   silence the system's own Switch and Slider haptics.
 - Turn every Firstlight haptic off for an in-app setting: `Haptics::setEnabled(false)`.
   The device remembers the choice, and controls obey it without a round trip.
+
+## Give people an app switch
+
+Bind a live Switch to `hapticsEnabled` and read the native preference on mount:
+
+```php
+use FirstlightUI\Facades\Haptics;
+
+public bool $hapticsEnabled = true;
+
+public function mount(): void
+{
+    $this->hapticsEnabled = Haptics::isEnabled();
+}
+
+public function updatedHapticsEnabled(bool $enabled): void
+{
+    Haptics::setEnabled($enabled);
+}
+```
+
+```blade
+<firstlight:switch label="App haptics" native:model.live="hapticsEnabled" />
+```
+
+Off overrides every Firstlight request, including `on`. It can't disable
+effects the OS provides itself. `isEnabled()` reads only the install switch,
+which defaults to `true`. Rebuild both native apps for the new getter. If
+the bridge is unavailable it returns `true`, which doesn't guarantee playback.
+System settings and device capabilities still decide what people feel.
 
 ## Test haptics
 
@@ -6573,6 +6685,7 @@ The same authored tag works on iOS and Android. A self-closing form with a `labe
 | API | Accepted type | Purpose |
 | --- | --- | --- |
 | Text slot / `label` | non-empty `string` | Visible button text. Required. |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the success haptic after the action, including a successful `submit()` without a message. See [Play haptics](../how-to/play-haptics.md). |
 | `variant` | `primary`, `secondary`, `destructive`, `success`, or `ghost` | Semantic action intent. Defaults to `primary`. |
 | `size` | `sm`, `md`, or `lg` | Native control size. Defaults to `md`. |
 | `disabled` | `bool` | Prevents interaction and exposes native disabled state. Defaults to `false`. |
@@ -6597,7 +6710,7 @@ Button always has visible text. Use Icon Button for an icon-only action.
 
 A press emits immediately. The native button keeps only transient platform press feedback; PHP owns the action result and publishes any subsequent `loading`, `disabled`, label, or layout state. Programmatic publications do not emit a press.
 
-Button plays no haptic unless it sets `haptic`. A `haptic` plays on the device without waiting for PHP: on touch down on Android, and as the tap fires on iOS. Use it where the press itself should be felt, such as `keypress` on a PIN keypad. Outcomes such as success or error belong to the action's result, through Feedback or `Haptics` in PHP.
+Button stays silent on tap unless it sets `haptic`. This plays on touch down on Android and as the tap fires on iOS, before PHP runs. Use `keypress` on a PIN keypad. Use `confirmation-haptic="on"` for a successful save instead.
 
 ## Disabled, loading, and failure behaviour
 
@@ -6779,6 +6892,10 @@ Feedback::assertNotSent(fn (FeedbackRecord $record) => $record->tone === Feedbac
 Only `send()` records feedback, not builder creation. Same-ID updates are separate history entries; `dismiss()` affects the fake queue but never erases send history. Each `fake()` call starts fresh. The fake retains the real immutable builder and validation rules and uses an isolated store; it does not simulate native presentation, timers, or user events.
 
 ## Tones
+
+The initiating control's `confirmation-haptic="off"` silences the success
+haptic without hiding the message. Warnings and errors still play. An explicit
+`withoutHaptic()` keeps the item silent even when confirmation is on.
 
 The four factories are the complete tone API:
 
@@ -8146,6 +8263,7 @@ request.
 
 ## Props and events
 
+- `confirmation-haptic`: `inherit` (default), `on` or `off`. An explicit choice overrides the initiating [list action](../how-to/destroy-list-items.md) for a successful deletion. Opening or dismissing the dialog doesn't confirm success.
 - `visible`: server-controlled presentation request; defaults to `false`.
 - `title`: required visible heading and accessible dialog name.
 - `message`: required explanation of the decision or consequence.
@@ -8677,6 +8795,7 @@ Icon Button is self-closing and has no visible text slot. Use
 
 | API | Accepted type | Purpose |
 | --- | --- | --- |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the [success haptic](../how-to/play-haptics.md) after the action, independently of touch feedback. |
 | `icon` | non-empty `string` | Required shared icon name and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `icon-ios` | `IosSymbol|string` | Optional iOS override. |
 | `icon-android` | `AndroidSymbol|string` | Optional Android override; typed filled or outlined variants are preserved on the wire. |
@@ -8708,7 +8827,7 @@ public function addItem(): void
 Icon Button has no `value`, `native:model`, or `@change`. Disabled and loading
 buttons do not emit. Programmatic publications never emit a press.
 
-Icon Button plays no haptic unless it sets `haptic`, which plays on the device
+Icon Button stays silent on tap unless it sets `haptic`, which plays on the device
 as the tap lands, without waiting for PHP: on touch down on Android, and as the
 tap fires on iOS. A keypad's delete key uses `haptic="keypress"`.
 
@@ -8794,6 +8913,7 @@ slot: arbitrary text, controls, and layouts cannot be nested inside the row.
 | API | Accepted type | Purpose |
 | --- | --- | --- |
 | `headline` | non-empty `string` | Required primary text and default accessible name. |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Sets the [success haptic](../how-to/play-haptics.md) for the row and its actions. |
 | `supporting` | nullable `string` | Optional secondary text; null, empty, and whitespace-only strings omit it. |
 | `leading-icon` | non-empty `string` | Optional shared leading icon and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `leading-icon-ios` | `IosSymbol|string` | Optional iOS override; requires `leading-icon`. |
@@ -8889,6 +9009,10 @@ native composition, not a new catalogue layout or validation engine.
 
 ## Swipe actions
 
+Leading, trailing and context menu entries can override the row with
+`'confirmationHaptic' => true` or `false`. Omit the key or use `null` to
+inherit. The haptic confirms the result, not the swipe.
+
 Put swipe-enabled rows inside `firstlight:list`, directly or in a
 `firstlight:list-section`. The same example works on both platforms:
 
@@ -8910,7 +9034,7 @@ Put swipe-enabled rows inside `firstlight:list`, directly or in a
 
 Each descriptor requires a non-empty `method` callback expression and visible
 `label`. Optional fields are `icon` (shared fallback), `ios` (`IosSymbol|string`),
-`android` (`AndroidSymbol|string`), and `role` (empty or `destructive`). Icon
+`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean), and `role` (empty or `destructive`). Icon
 overrides require a shared `icon`. Labels also name the accessibility actions.
 Empty arrays mean no actions on that edge. `leadingActions` / `trailingActions`
 attribute aliases and fluent `->leadingActions([...])` / `->trailingActions([...])`
@@ -8954,7 +9078,7 @@ second target. The same example works on both platforms, inside or outside List:
 
 Each item requires a non-empty `method` callback expression and visible
 `label`. Optional fields are `icon` (shared fallback), `ios` (`IosSymbol|string`),
-`android` (`AndroidSymbol|string`), `role` (empty or `destructive`), and
+`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean), `role` (empty or `destructive`), and
 `disabled` (a real boolean, default `false`). Icon overrides require a shared
 `icon`. Items appear in the authored order. An empty array means no menu. The
 `contextMenu` alias and fluent `->contextMenu([...])` are supported.
@@ -11207,6 +11331,7 @@ Toolbar.
 
 | API | Accepted type | Purpose |
 | --- | --- | --- |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the [success haptic](../how-to/play-haptics.md) for the item and its menu entries. |
 | `icon` | non-empty `string` | Required shared icon name and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `icon-ios` | `IosSymbol|string` | Optional iOS override. |
 | `icon-android` | `AndroidSymbol|string` | Optional Android override; typed filled or outlined variants are preserved. |
@@ -11242,6 +11367,7 @@ publications never emit a press.
 | Key | Required | Purpose |
 | --- | --- | --- |
 | `method` | yes | PHP method run when the entry is chosen. |
+| `confirmationHaptic` | no | `true` or `false` overrides the item for this entry. `null` inherits. |
 | `label` | yes | Visible entry text. |
 | `icon` | no | Shared icon; `ios` and `android` override it per platform and require `icon`. |
 | `role` | no | `destructive` shows the entry in the platform's destructive style. PHP still owns any confirmation. |

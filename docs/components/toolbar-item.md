@@ -4,6 +4,7 @@ description: One icon action, menu or primary action inside a Toolbar, with badg
 type: reference
 audience: consumer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
   - spec/components/toolbar.md
   - spec/reference/icons.md
   - nativephp.json
@@ -56,6 +57,7 @@ Toolbar.
 
 | API | Accepted type | Purpose |
 | --- | --- | --- |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the [success haptic](../how-to/play-haptics.md) for the item and its menu entries. |
 | `icon` | non-empty `string` | Required shared icon name and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `icon-ios` | `IosSymbol|string` | Optional iOS override. |
 | `icon-android` | `AndroidSymbol|string` | Optional Android override; typed filled or outlined variants are preserved. |
@@ -91,6 +93,7 @@ publications never emit a press.
 | Key | Required | Purpose |
 | --- | --- | --- |
 | `method` | yes | PHP method run when the entry is chosen. |
+| `confirmationHaptic` | no | `true` or `false` overrides the item for this entry. `null` inherits. |
 | `label` | yes | Visible entry text. |
 | `icon` | no | Shared icon; `ios` and `android` override it per platform and require `icon`. |
 | `role` | no | `destructive` shows the entry in the platform's destructive style. PHP still owns any confirmation. |

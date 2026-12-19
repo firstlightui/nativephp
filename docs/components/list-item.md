@@ -4,6 +4,7 @@ description: Application row content, actions, context menus, icon overrides, di
 type: reference
 audience: consumer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
   - spec/components/list-item.md
   - nativephp.json
   - src/Components/ListItem.php
@@ -48,6 +49,7 @@ slot: arbitrary text, controls, and layouts cannot be nested inside the row.
 | API | Accepted type | Purpose |
 | --- | --- | --- |
 | `headline` | non-empty `string` | Required primary text and default accessible name. |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Sets the [success haptic](../how-to/play-haptics.md) for the row and its actions. |
 | `supporting` | nullable `string` | Optional secondary text; null, empty, and whitespace-only strings omit it. |
 | `leading-icon` | non-empty `string` | Optional shared leading icon and cross-platform fallback. Accepts a [custom icon](../how-to/use-custom-icons.md) as `custom:<name>`. |
 | `leading-icon-ios` | `IosSymbol|string` | Optional iOS override; requires `leading-icon`. |
@@ -143,6 +145,10 @@ native composition, not a new catalogue layout or validation engine.
 
 ## Swipe actions
 
+Leading, trailing and context menu entries can override the row with
+`'confirmationHaptic' => true` or `false`. Omit the key or use `null` to
+inherit. The haptic confirms the result, not the swipe.
+
 Put swipe-enabled rows inside `firstlight:list`, directly or in a
 `firstlight:list-section`. The same example works on both platforms:
 
@@ -164,7 +170,7 @@ Put swipe-enabled rows inside `firstlight:list`, directly or in a
 
 Each descriptor requires a non-empty `method` callback expression and visible
 `label`. Optional fields are `icon` (shared fallback), `ios` (`IosSymbol|string`),
-`android` (`AndroidSymbol|string`), and `role` (empty or `destructive`). Icon
+`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean), and `role` (empty or `destructive`). Icon
 overrides require a shared `icon`. Labels also name the accessibility actions.
 Empty arrays mean no actions on that edge. `leadingActions` / `trailingActions`
 attribute aliases and fluent `->leadingActions([...])` / `->trailingActions([...])`
@@ -208,7 +214,7 @@ second target. The same example works on both platforms, inside or outside List:
 
 Each item requires a non-empty `method` callback expression and visible
 `label`. Optional fields are `icon` (shared fallback), `ios` (`IosSymbol|string`),
-`android` (`AndroidSymbol|string`), `role` (empty or `destructive`), and
+`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean), `role` (empty or `destructive`), and
 `disabled` (a real boolean, default `false`). Icon overrides require a shared
 `icon`. Items appear in the authored order. An empty array means no menu. The
 `contextMenu` alias and fluent `->contextMenu([...])` are supported.

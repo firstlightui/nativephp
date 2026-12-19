@@ -13,6 +13,8 @@ use Throwable;
 
 final class Media extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.media';
 
     private const EXCLUDED_ATTRIBUTES = [
@@ -53,6 +55,8 @@ final class Media extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::EXCLUDED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException(

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static void selection()
  * @method static void impact(string $weight = 'medium', float $intensity = 1.0)
  * @method static void setEnabled(bool $enabled)
+ * @method static bool isEnabled()
  * @method static list<array<string, mixed>> played()
  * @method static void assertPlayed(Haptic|string $haptic, ?int $times = null)
  * @method static void assertNotPlayed(Haptic|string $haptic)

@@ -3,6 +3,7 @@
 namespace FirstlightUI\Elements;
 
 use FirstlightUI\Elements\Concerns\PublishesPressOnlyWhenActive;
+use FirstlightUI\Haptics\ConfirmationCallbacks;
 use FirstlightUI\Support\WarningColors;
 use InvalidArgumentException;
 use Native\Mobile\Edge\CallbackRegistry;
@@ -13,6 +14,7 @@ use Native\Mobile\Icon\IosSymbol;
 
 final class ListItem extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
     use PublishesPressOnlyWhenActive;
 
     protected function acceptsPress(): bool
@@ -113,6 +115,8 @@ final class ListItem extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::UNSUPPORTED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException(
@@ -243,9 +247,13 @@ final class ListItem extends Element
     /** @param list<string> $extraKeys */
     private function validateActionDescriptor(mixed $action, string $prop, string $noun, array $extraKeys = []): void
     {
-        $keys = ['method', 'label', 'icon', 'ios', 'android', 'role', ...$extraKeys];
+        $keys = ['method', 'label', 'icon', 'ios', 'android', 'role', 'confirmationHaptic', ...$extraKeys];
         if (! is_array($action) || array_diff(array_keys($action), $keys) !== []) {
             throw new InvalidArgumentException("Firstlight List Item `{$prop}` accepts arrays with ".implode(', ', $keys).' only.');
+        }
+
+        if (isset($action['confirmationHaptic']) && ! is_bool($action['confirmationHaptic'])) {
+            throw new InvalidArgumentException('List Item action `confirmationHaptic` must be a boolean or null.');
         }
 
         foreach (['method', 'label'] as $key) {
@@ -561,7 +569,7 @@ final class ListItem extends Element
             foreach ($actions as $action) {
                 $icon = IconResolver::resolve($action['icon'] ?? null, $action['ios'] ?? null, $action['android'] ?? null);
                 $resolved[] = [
-                    'cb' => $registry->register($action['method']),
+                    'cb' => ConfirmationCallbacks::forAction($registry, $action['confirmationHaptic'] ?? null)->register($action['method']),
                     'label' => $action['label'],
                     'icon' => $icon['icon'] ?? '',
                     'icon_variant' => $icon['variant'] ?? '',
@@ -581,7 +589,7 @@ final class ListItem extends Element
                 $disabled = $item['disabled'] ?? false;
                 $resolved[] = [
                     // Disabled items register no callback, so no renderer can dispatch them.
-                    'cb' => $disabled ? 0 : $registry->register($item['method']),
+                    'cb' => $disabled ? 0 : ConfirmationCallbacks::forAction($registry, $item['confirmationHaptic'] ?? null)->register($item['method']),
                     'label' => $item['label'],
                     'icon' => $icon['icon'] ?? '',
                     'icon_variant' => $icon['variant'] ?? '',

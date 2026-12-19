@@ -3,6 +3,7 @@
 namespace FirstlightUI\Concerns;
 
 use FirstlightUI\Facades\Feedback;
+use FirstlightUI\Haptics\HapticsManager;
 use InvalidArgumentException;
 
 trait DestroysListItems
@@ -10,6 +11,8 @@ trait DestroysListItems
     public bool $confirmingListDestruction = false;
 
     public mixed $pendingListDestructionKey = null;
+
+    private ?bool $pendingListConfirmation = null;
 
     /**
      * Authorize and open Confirmation Dialog for the item identified by `$key`.
@@ -33,6 +36,7 @@ trait DestroysListItems
         }
 
         $this->pendingListDestructionKey = $key;
+        $this->pendingListConfirmation = HapticsManager::current()?->confirmationOverride();
         $this->confirmingListDestruction = true;
 
         return true;
@@ -60,6 +64,7 @@ trait DestroysListItems
         ?string $successMessage = null,
     ): bool {
         $key = $this->pendingListDestructionKey;
+        $confirmation = $this->pendingListConfirmation;
         $this->clearDestructiveListAction();
 
         if ($key === null) {
@@ -76,11 +81,25 @@ trait DestroysListItems
             return false;
         }
 
-        $destroy($item);
-        $this->forgetListItemByKey($key);
+        $haptics = HapticsManager::current();
+        $inheritAction = $confirmation !== null && $haptics?->interacting() && $haptics->confirmationOverride() === null;
+        if ($inheritAction) {
+            $haptics->beginInteraction($confirmation);
+        }
 
-        if ($successMessage !== null && trim($successMessage) !== '') {
-            Feedback::success($successMessage)->send();
+        try {
+            $result = $destroy($item);
+            $this->forgetListItemByKey($key);
+
+            if ($successMessage !== null && trim($successMessage) !== '') {
+                Feedback::success($successMessage)->send();
+            } elseif ($result !== false) {
+                $haptics?->confirm();
+            }
+        } finally {
+            if ($inheritAction) {
+                $haptics->endInteraction();
+            }
         }
 
         return true;
@@ -149,6 +168,7 @@ trait DestroysListItems
     {
         $this->confirmingListDestruction = false;
         $this->pendingListDestructionKey = null;
+        $this->pendingListConfirmation = null;
     }
 
     protected function listDestructionKeysMatch(mixed $left, mixed $right): bool

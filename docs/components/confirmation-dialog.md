@@ -4,6 +4,7 @@ description: Ask for one native confirmation with explicit cancellation and dest
 type: reference
 audience: consumer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
   - spec/components/confirmation-dialog.md
   - src/Components/ConfirmationDialog.php
   - src/Elements/ConfirmationDialog.php
@@ -41,6 +42,7 @@ request.
 
 ## Props and events
 
+- `confirmation-haptic`: `inherit` (default), `on` or `off`. An explicit choice overrides the initiating [list action](../how-to/destroy-list-items.md) for a successful deletion. Opening or dismissing the dialog doesn't confirm success.
 - `visible`: server-controlled presentation request; defaults to `false`.
 - `title`: required visible heading and accessible dialog name.
 - `message`: required explanation of the decision or consequence.

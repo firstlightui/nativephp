@@ -18,6 +18,8 @@ use Throwable;
  */
 class ChatComposer extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     public const MAX_ATTACHMENTS = 10;
 
     private const SOURCES = ['photos', 'camera', 'files'];
@@ -57,6 +59,8 @@ class ChatComposer extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (['_submit', '_press', 'disk', 'directory'] as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException(match ($attribute) {

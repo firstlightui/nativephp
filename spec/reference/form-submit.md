@@ -55,7 +55,9 @@ Otherwise the helper:
 5. returns `true`; and
 6. restores `$submitting` to `false` in `finally`.
 
-The callable's return value is ignored. A non-blank success message is passed
+Strict `false` from the callable suppresses only the automatic no-message
+[confirmation haptic](haptics.md). It does not change the helper result.
+A non-blank success message is passed
 to Feedback unchanged, including surrounding whitespace.
 
 ## Validation and failure behaviour

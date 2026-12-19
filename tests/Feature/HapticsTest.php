@@ -1,7 +1,9 @@
 <?php
 
 use FirstlightUI\Elements\Button;
+use FirstlightUI\Elements\ConfirmationDialog;
 use FirstlightUI\Elements\IconButton;
+use FirstlightUI\Elements\ListItem;
 use FirstlightUI\Elements\Segmented;
 use FirstlightUI\Elements\SwitchControl;
 use FirstlightUI\Facades\Feedback;
@@ -16,12 +18,51 @@ use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\ElementRegistry;
 use Native\Mobile\Edge\NativeElementCollector;
 use Native\Mobile\Testing\FakeBridge;
+use Native\Mobile\Testing\Native;
 use PHPUnit\Framework\AssertionFailedError;
 
-require_once __DIR__.'/../../vendor/nativephp/mobile/src/jump_bridge_functions.php';
+require_once __DIR__.'/../Support/ScreenHarness.php';
 
 class HapticScreen extends NativeComponent
 {
+    public array $listItems = [['id' => 42]];
+
+    public function allows(string $ability, mixed ...$arguments): bool
+    {
+        return true;
+    }
+
+    public function persist(): void
+    {
+        $this->submit(fn () => true, validate: false);
+    }
+
+    public function silentSave(): void
+    {
+        $this->submit(fn () => Feedback::success('Saved')->withoutHaptic()->send(), validate: false);
+    }
+
+    public function render(): Illuminate\View\View
+    {
+        return view('haptic-buttons');
+    }
+
+    public function requestDelete(int $id): void
+    {
+        $this->requestDestructiveListAction($id);
+    }
+
+    public function delete(): void
+    {
+        $this->confirmDestructiveListAction(fn () => true);
+    }
+
+    public function crash(): void
+    {
+        Haptics::success();
+        throw new RuntimeException('Write failed');
+    }
+
     public string $email = '';
 
     /** @var array<string, string> */
@@ -196,6 +237,99 @@ it('stores the on or off choice natively', function () {
     expect($this->bridge->callsTo(HapticsManager::SET_ENABLED))->toBe([
         ['method' => HapticsManager::SET_ENABLED, 'params' => ['enabled' => false]],
     ]);
+});
+
+it('reads the native switch and honours it in the fake', function () {
+    $this->bridge->respondTo('Firstlight.Haptics.IsEnabled', ['enabled' => false]);
+    expect(Haptics::isEnabled())->toBeFalse();
+
+    $fake = Haptics::fake();
+    Haptics::setEnabled(false);
+    Haptics::success();
+    expect(Haptics::isEnabled())->toBeFalse();
+    $fake->assertNothingPlayed();
+});
+
+it('keeps confirmation choices distinct for buttons sharing a handler', function () {
+    $harness = bootFirstlightScreenHarness(Container::getInstance(), __DIR__.'/../Support/views');
+    try {
+        $fake = Haptics::fake();
+        $screen = Native::test(HapticScreen::class);
+        $screen->tap('Quiet')->tap('Default');
+        $fake->assertNothingPlayed();
+        $screen->tap('Confirm')->tap('Quiet');
+        $fake->assertPlayed('success', times: 1);
+        Haptics::setEnabled(false);
+        $screen->tap('Confirm');
+        $fake->assertPlayed('success', times: 1);
+    } finally {
+        tearDownFirstlightScreenHarness($harness);
+    }
+});
+
+it('inherits the app default for keyboard submits without bypassing a silent Feedback', function () {
+    $config = new class {
+        public bool $enabled = true;
+
+        public function get(string $key): ?bool
+        {
+            return $key === 'firstlight.haptics.confirmation' ? $this->enabled : null;
+        }
+    };
+    Container::getInstance()->instance('config', $config);
+    $screen = new HapticScreen;
+    $fake = Haptics::fake();
+    hapticInteraction($screen, 'silentSave');
+    $fake->assertNothingPlayed();
+    hapticInteraction($screen, 'persist', type: 4);
+    $fake->assertPlayed('success', times: 1);
+
+    $config->enabled = false;
+    hapticInteraction($screen, 'save');
+    hapticInteraction($screen, 'tapKey');
+    hapticInteraction($screen, 'saveAndFail');
+    $fake->assertPlayed('success', times: 1);
+    $fake->assertPlayed('keypress', times: 1);
+    $fake->assertPlayed('error', times: 1);
+
+    $button = Button::make('Save')->confirmationHaptic(true)->onPress('persist')->toArray($screen->bootCallbacks());
+    $screen->dispatchEvent(['type' => 0, 'callback_id' => $button['props']['on_press']]);
+    $fake->assertPlayed('success', times: 2);
+});
+
+it('gives the final confirmation dialog precedence over the initiating menu action', function () {
+    $screen = new HapticScreen;
+    $registry = $screen->bootCallbacks();
+    $row = ListItem::make('Post')->onPress('save')->confirmationHaptic(true)
+        ->contextMenu([['method' => 'requestDelete(42)', 'label' => 'Delete']])->toArray($registry);
+    $dialog = ConfirmationDialog::make('Delete?', 'Cannot undo')->onPress('delete')->onDismiss('cancelDestructiveListAction')
+        ->confirmationHaptic(false)->toArray($registry);
+
+    $delete = json_decode($row['props']['firstlight_context_menu_json'], true)[0]['cb'];
+    $screen->dispatchEvent(['type' => 0, 'callback_id' => $delete]);
+    $screen->dispatchEvent(['type' => 0, 'callback_id' => $dialog['on_press']]);
+    expect($screen->listItems)->toBe([])->and(playedHaptics($this->bridge))->toBe([]);
+});
+
+it('lets a swipe action override its row and carry confirmation through deletion', function () {
+    $screen = new HapticScreen;
+    $registry = $screen->bootCallbacks();
+    $row = ListItem::make('Post')->onPress('save')->confirmationHaptic(false)
+        ->trailingActions([['method' => 'requestDelete(42)', 'label' => 'Delete', 'confirmationHaptic' => true]])
+        ->toArray($registry);
+    $screen->dispatchEvent(['type' => 0, 'callback_id' => $row['on_press']]);
+    $delete = json_decode($row['props']['firstlight_trailing_actions_json'], true)[0]['cb'];
+    $screen->dispatchEvent(['type' => 0, 'callback_id' => $delete]);
+    expect(playedHaptics($this->bridge))->toBe([]);
+
+    hapticInteraction($screen, 'delete');
+    expect($screen->listItems)->toBe([])
+        ->and(playedHaptics($this->bridge))->toBe([['haptic' => 'success']]);
+});
+
+it('drops pending success when the handler throws', function () {
+    expect(fn () => hapticInteraction(new HapticScreen, 'crash'))->toThrow(RuntimeException::class, 'Write failed');
+    expect(playedHaptics($this->bridge))->toBe([]);
 });
 
 it('records haptics with the fake, after the same interaction rules', function () {

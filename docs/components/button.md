@@ -4,6 +4,7 @@ description: Public API, variants, states, accessibility, adapter behaviour, com
 type: reference
 audience: consumer
 sources:
+  - src/Elements/Concerns/AcceptsConfirmationHaptic.php
   - nativephp.json
   - src/Components/Button.php
   - src/Elements/Button.php
@@ -47,6 +48,7 @@ The same authored tag works on iOS and Android. A self-closing form with a `labe
 | API | Accepted type | Purpose |
 | --- | --- | --- |
 | Text slot / `label` | non-empty `string` | Visible button text. Required. |
+| `confirmation-haptic` | `inherit` (default), `on`, `off` | Controls the success haptic after the action, including a successful `submit()` without a message. See [Play haptics](../how-to/play-haptics.md). |
 | `variant` | `primary`, `secondary`, `destructive`, `success`, or `ghost` | Semantic action intent. Defaults to `primary`. |
 | `size` | `sm`, `md`, or `lg` | Native control size. Defaults to `md`. |
 | `disabled` | `bool` | Prevents interaction and exposes native disabled state. Defaults to `false`. |
@@ -71,7 +73,7 @@ Button always has visible text. Use Icon Button for an icon-only action.
 
 A press emits immediately. The native button keeps only transient platform press feedback; PHP owns the action result and publishes any subsequent `loading`, `disabled`, label, or layout state. Programmatic publications do not emit a press.
 
-Button plays no haptic unless it sets `haptic`. A `haptic` plays on the device without waiting for PHP: on touch down on Android, and as the tap fires on iOS. Use it where the press itself should be felt, such as `keypress` on a PIN keypad. Outcomes such as success or error belong to the action's result, through Feedback or `Haptics` in PHP.
+Button stays silent on tap unless it sets `haptic`. This plays on touch down on Android and as the tap fires on iOS, before PHP runs. Use `keypress` on a PIN keypad. Use `confirmation-haptic="on"` for a successful save instead.
 
 ## Disabled, loading, and failure behaviour
 

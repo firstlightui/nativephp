@@ -4,6 +4,7 @@ description: Authorize Confirmation Dialog deletion of List rows by stable keys,
 type: how-to
 audience: consumer
 sources:
+  - src/Haptics/HapticsManager.php
   - src/Concerns/DestroysListItems.php
   - src/Concerns/AuthorizesActions.php
   - src/Concerns/PaginatesLists.php
@@ -68,6 +69,13 @@ destroy callable, removes the row from `$listItems`, and optionally sends
 success Feedback.
 
 Keys must be stable identities such as model ids. Do not pass loop indexes.
+
+## Confirm the deletion by touch
+
+Set `confirmation-haptic="on"` on the initiating row or `'confirmationHaptic' => true`
+on its Delete action. The helper remembers the choice until confirmation.
+Only a successful deletion requests the success haptic. An explicit dialog
+setting overrides the row and action. See [Play haptics](play-haptics.md).
 
 ## Keep denied rows visible
 

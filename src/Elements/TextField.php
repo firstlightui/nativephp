@@ -15,6 +15,8 @@ use Throwable;
 
 class TextField extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.text-field';
 
     /** @var array<string, mixed> */
@@ -45,6 +47,8 @@ class TextField extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (['value', 'label', 'placeholder', 'helper', 'error', 'mask'] as $prop) {
             if (array_key_exists($prop, $attrs)) {
                 $this->{$this->methodName($prop)}($this->strictString($prop, $attrs[$prop]));

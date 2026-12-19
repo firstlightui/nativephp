@@ -3,6 +3,7 @@
 namespace FirstlightUI\Concerns;
 
 use FirstlightUI\Facades\Feedback;
+use FirstlightUI\Haptics\HapticsManager;
 use Illuminate\Validation\ValidationException;
 
 trait SubmitsForms
@@ -25,10 +26,12 @@ trait SubmitsForms
                 $this->validate();
             }
 
-            $action();
+            $result = $action();
 
             if ($successMessage !== null && trim($successMessage) !== '') {
                 Feedback::success($successMessage)->send();
+            } elseif ($result !== false) {
+                HapticsManager::current()?->confirm();
             }
 
             return true;

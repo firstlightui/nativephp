@@ -89,6 +89,12 @@ must not be a renderer index or display position.
 Unexpected exceptions from `$destroy` propagate after confirmation state is
 cleared. `$listItems` is left unchanged when destroy fails.
 
+The request saves the initiating [confirmation choice](haptics.md) with the
+pending key. Cancellation clears both. Confirmation inherits that choice
+unless the dialog overrides it. Strict `false` from the destroy callable
+suppresses only automatic confirmation without a message. It does not
+prevent row removal or success Feedback.
+
 ## Key resolution
 
 Default `destructiveListItemKey()` accepts, in order:

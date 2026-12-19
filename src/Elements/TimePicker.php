@@ -12,6 +12,8 @@ use Throwable;
 
 final class TimePicker extends Element
 {
+    use Concerns\AcceptsConfirmationHaptic;
+
     protected string $type = 'firstlight.time-picker';
 
     private const EXCLUDED_ATTRIBUTES = [
@@ -45,6 +47,8 @@ final class TimePicker extends Element
 
     public function applyAttributes(array $attrs): void
     {
+        $attrs = $this->applyConfirmationHaptic($attrs);
+
         foreach (self::EXCLUDED_ATTRIBUTES as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 throw new InvalidArgumentException("Time Picker does not support the `{$attribute}` attribute.");
