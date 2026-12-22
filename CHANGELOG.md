@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Changed
+
+- Firstlight now supports NativePHP Mobile UI 0.12 alongside 0.11. The minimums remain Mobile 4.9 and Mobile UI 0.11. If you upgrade, run `php artisan native:install --force` and rebuild both native apps.
+
 ## 1.4.0-beta3 - 2026-12-19
 
 ### Added
