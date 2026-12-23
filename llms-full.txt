@@ -2067,7 +2067,8 @@ consent flow and server. Native code keeps recording when the user changes scree
 ## Install the plugin
 
 Use PHP 8.3 or later, NativePHP Mobile ^4.10.2 and iOS 18.2 or Android API 29
-or later.
+or later. Mobile 4.10.2 defaults to API 33. For Android 10 through 12L, set
+`NATIVEPHP_ANDROID_MIN_SDK=29` before rebuilding if all your plugins support it.
 
 ```bash
 composer require firstlightui/chunked-recorder
@@ -2118,7 +2119,7 @@ before handling expired grants or upload failures.
 Put a recording indicator in your app shell. On each screen activation, read
 `Recorder::status($segmentId)`. Use `level` for the meter, `elapsedMs` for
 the timer and `uploaded` out of `total` for progress. Refresh on
-`#[OnNative(RecordingUpdated::class)]` using `Native\Mobile\Attributes\OnNative`
+`#[On(RecordingUpdated::class)]` using `Native\Mobile\Attributes\On`
 and `FirstlightUI\ChunkedRecorder\Events\RecordingUpdated`.
 Events can be missed while the app sleeps, so read status again on return.
 
