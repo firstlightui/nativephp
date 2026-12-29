@@ -1,6 +1,6 @@
 ---
 title: Reach a private API over Tailscale
-description: Join a tailnet on iOS or Android and send a Laravel HTTP request through the app’s local proxy.
+description: Join a tailnet by browser, QR code or auth key on iOS or Android, then send a private Laravel HTTP request.
 type: how-to
 audience: consumer
 sources:
@@ -25,27 +25,27 @@ request on a phone still need verification.
 
 ## Install the beta
 
-Tailnet requires PHP ^8.4 and NativePHP Mobile ^4.6. With Firstlight UI, use
+Tailnet requires PHP ^8.4 and NativePHP Mobile ^4.6.1. With Firstlight UI, use
 NativePHP Mobile ^4.9. The example needs cURL with SOCKS5 support. Pin the
 beta explicitly so Composer doesn’t select the older iOS-only package.
 
 ```bash
-composer require firstlightui/tailnet:1.0.0-beta2
+composer require firstlightui/tailnet:1.0.0-beta3
 php artisan native:plugin:register firstlightui/tailnet
 ```
 
 Rebuild the native app after registration. A PHP-only update cannot install the bridge.
-The first build needs access to the [GitHub release assets](https://github.com/firstlightui/tailnet/releases/tag/v1.0.0-beta2).
+The first build needs access to the [GitHub release assets](https://github.com/firstlightui/tailnet/releases/tag/v1.0.0-beta3).
 Both platforms download a prebuilt library and verify its SHA-256 checksum.
 You don’t need Go or any extra Android NDK configuration for Tailnet.
 
 ### Build for iOS
 
 Tailnet requires iOS 18.1 or later. With Firstlight UI, target iOS 18.2 or
-later. Run `php artisan native:run ios`. Swift Package Manager downloads
-TailscaleKit. If you’re upgrading from beta1, check that Xcode resolves Tailnet
-at `1.0.0-beta2` or later. If it still references `0.1.0`, save your native
-customisations before regenerating the project.
+later. When upgrading, save your native customisations and run
+`php artisan native:install ios` to regenerate the Xcode project. Then run
+`php artisan native:run ios`. Check that Swift Package Manager resolves
+Tailnet at `1.0.0-beta3` and downloads its TailscaleKit framework.
 
 ### Build for Android
 
@@ -61,7 +61,54 @@ If the download fails or the checksum doesn’t match, the build stops.
 Tailnet uses `INTERNET` and `ACCESS_NETWORK_STATE`. It runs inside the app
 without a background service or a device-wide VPN.
 
-## Join once per installation
+## Sign in on this phone or scan a QR code
+
+In your Connect action, call `Tailnet::start(hostName: 'mobile-client')` using
+`FirstlightUI\Tailnet\Facades\Tailnet`. It returns immediately and reuses a saved
+identity when possible. Read `Tailnet::status()` when the screen opens, when
+the app returns from the browser and on each `TailnetStateChanged` event.
+
+When the state is `needs_login`, offer two ways to open the same link:
+
+1. **On this phone**, call `Tailnet::openLogin()` from a button. This asks the
+   system browser to open the public sign-in page without the proxy. If it
+   returns `false`, refresh status. Opening the browser doesn’t confirm sign-in.
+2. **On another phone**, have a trusted person scan the QR and sign in to the
+   intended tailnet. The app on the first phone joins. The [account that signs
+   in](https://tailscale.com/docs/concepts/tailscale-identity) normally owns
+   that node, so it can inherit that account’s access.
+
+For a Blade WebView, install `composer require endroid/qr-code:^6.4` and use
+SimpleXML to generate an SVG locally. In the view’s render code:
+
+```php
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\SvgWriter;
+use FirstlightUI\Tailnet\Facades\Tailnet;
+
+$status = Tailnet::status();
+$qr = null;
+if (($status['state'] ?? null) === 'needs_login' && isset($status['authUrl'])) {
+    $code = new QrCode(data: $status['authUrl'], size: 320, margin: 48);
+    $qr = (new SvgWriter)->write($code)->getDataUri();
+}
+```
+
+```blade
+@if ($qr)
+    <img src="{{ $qr }}" alt="Scan to sign this app in to Tailscale">
+@endif
+```
+
+Replace the QR when `authUrl` changes. Hide both actions as soon as it disappears.
+Keep links, event payloads and QR images out of logs, persistent storage and
+external QR services. Only load trusted content in WebViews that receive events.
+
+If the state is `needs_machine_auth`, sign-in is complete but an Owner, Admin
+or IT admin must [approve the device in Machines](https://tailscale.com/docs/features/access-control/device-management/device-approval).
+Wait for `running` before making a private request.
+
+## Use an auth key instead
 
 Have your backend issue a short-lived, single-use Tailscale auth key after
 sign-in. Restrict the node’s access to the service it needs. Keep the key out
@@ -116,14 +163,15 @@ that message. The proxy URL and the full status array contain credentials.
 ## Reconnect or forget the device
 
 iOS can reclaim the proxy while the app is suspended. Check the node state
-on return. If the request fails, call `Tailnet::start()` again and retry
-when the node is ready. Don’t rely on background access.
+on return. If it still says `running` but the proxy is unreachable, restart
+the app. Calling `start()` again won’t replace a running node.
 
-To forget the local identity, call `Tailnet::signOut()`. The next connection
-needs a fresh key.
+To cancel sign-in or forget the local identity, call `Tailnet::signOut()`.
+This doesn’t revoke the device in the admin console. You can then sign in
+again or supply a fresh key.
 
-The Android node has **90 seconds to connect**. This deadline is separate from
-the five-second HTTP timeout in Refresh. If the node reports `error`, check
+The **90-second connection timeout** pauses during login and device approval.
+It is separate from the five-second HTTP timeout in Refresh. If the node reports `error`, check
 network access and device approval before calling `Tailnet::start()` again.
 Calling it while the node is still starting won’t reset the deadline.
 

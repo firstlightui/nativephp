@@ -69,7 +69,7 @@ recipes run inside.
 - [Destroy list items](how-to/destroy-list-items.md) — Authorize Confirmation Dialog deletion of List rows by stable keys.
 - [Keep drafts across navigation](how-to/keep-drafts.md) — Keep a screen's unsaved changes when the user goes back, and offer them when the screen reopens.
 - [Show connectivity and refresh on reconnect](how-to/show-connectivity.md) — Show Offline and sync status in the nav bar subtitle, display your app's write queue, and refresh stale data when the device comes back online.
-- [Reach a private API over Tailscale](how-to/reach-a-private-api.md) — Route a Laravel HTTP request through the Tailnet beta on iOS and Android without changing the phone’s VPN settings.
+- [Reach a private API over Tailscale](how-to/reach-a-private-api.md) — Sign in by browser, QR code or auth key and route a Laravel HTTP request through Tailnet on iOS and Android.
 - [Show data freshness](how-to/show-data-freshness.md) — Tell users how old a screen's data is, that they're seeing cached data while offline, and that a refresh failed, with a Try again action.
 - [Play haptics](how-to/play-haptics.md) — Use the haptics Firstlight controls and Feedback already play, give keypads and buttons a touch haptic, play outcomes from PHP, and turn haptics off.
 - [Test screens](how-to/test-screens.md) — Scaffold a screen with `make:firstlight-screen` and test fields, lists, dialogs, and Feedback with `Native::test()`.
