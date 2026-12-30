@@ -69,6 +69,7 @@ for the row. Swipe and context menu descriptors can override it per callback.
 | `state` | normal (default), provisional (secondary foreground), or pending-removal (struck-through headline/supporting); actions remain enabled unless separately disabled. |
 | `state-label` | Required nonblank authored spoken meaning for nonnormal state; platform state/value semantics, independent of accessible-name override. |
 | `leading-actions`, `trailing-actions` | Optional arrays of labelled callback descriptors; see Swipe actions below. |
+| `swipe-hint` | Optional boolean (`swipeHint` alias, `swipeHint(bool $value = true)` setter). Publish `swipe_hint: true` only when enabled. |
 | `context-menu` | Optional array of labelled callback descriptors with `disabled`; see Context menu below. |
 | `disabled` | Prevents row and swipe action presses and exposes native disabled semantics. Defaults to `false`. |
 | `a11y-label` | Optional replacement for the row's combined visible accessible name. |
@@ -147,6 +148,15 @@ new swipe buttons or screen-reader actions. An already-open iOS system drawer
 may remain visible until dismissed; retained buttons must dispatch nothing after
 disabling. Android resets reveal state on row configuration changes and uses
 a foreground tap to close an open drawer.
+
+On appearance, an enabled row flagged with `swipe-hint` previews the first
+action at each available edge, trailing then leading, and settles closed.
+Skip reduced motion. Wait 400 ms, then reveal up to 64 pt/dp or one quarter
+of the row width, whichever is smaller (220 ms out, 160 ms hold, 220 ms back
+per edge). Touch cancels immediately without consuming the gesture. This is
+visual only: no open drawer, extra accessibility actions, callbacks or stored
+history. Republishing the same visible row does not replay the hint. The app
+selects the row and whether to flag it on subsequent appearances.
 
 PHP owns deletion. Destructive intent selects native semantic theme colours,
 not SwiftUI's optimistic destructive-button role or a native dismissal state.

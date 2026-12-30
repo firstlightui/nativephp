@@ -157,6 +157,16 @@ final class ListItem extends Element
             $this->navigates($attrs['navigates']);
         }
 
+        foreach (['swipe-hint', 'swipeHint'] as $attribute) {
+            if (array_key_exists($attribute, $attrs)) {
+                if (! is_bool($attrs[$attribute])) {
+                    throw new InvalidArgumentException("Firstlight List Item `{$attribute}` must be a boolean.");
+                }
+
+                $this->swipeHint($attrs[$attribute]);
+            }
+        }
+
         $this->applyLeadingAttributes($attrs);
         $this->applyTrailingAttributes($attrs);
         $this->applyAccessibilityAttributes($attrs);
@@ -509,6 +519,17 @@ final class ListItem extends Element
             $this->listItemProps['navigates'] = true;
         } else {
             unset($this->listItemProps['navigates']);
+        }
+
+        return $this;
+    }
+
+    public function swipeHint(bool $value = true): static
+    {
+        if ($value) {
+            $this->listItemProps['swipe_hint'] = true;
+        } else {
+            unset($this->listItemProps['swipe_hint']);
         }
 
         return $this;

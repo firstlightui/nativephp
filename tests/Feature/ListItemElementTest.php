@@ -143,6 +143,17 @@ it('publishes stable defaults for a headline-only row', function () {
     ]);
 });
 
+it('only publishes a swipe hint when explicitly enabled', function () {
+    $row = ['headline' => 'Message', '_press' => 'openMessage'];
+    expect(collectListItem($row)['props'])->not->toHaveKey('swipe_hint')
+        ->and(collectListItem($row + ['swipe-hint' => true])['props']['swipe_hint'])->toBeTrue()
+        ->and(collectListItem($row + ['swipeHint' => true])['props']['swipe_hint'])->toBeTrue()
+        ->and(ListItem::make('Message')->onPress('openMessage')->swipeHint()->swipeHint(false)
+            ->toArray(new CallbackRegistry)['props'])->not->toHaveKey('swipe_hint');
+    expect(fn () => collectListItem($row + ['swipe-hint' => 'false']))
+        ->toThrow(InvalidArgumentException::class, '`swipe-hint` must be a boolean');
+});
+
 it('publishes independently registered swipe actions without activating upstream dismissal', function () {
     Platform::set(Platform::ANDROID);
     $registry = new CallbackRegistry;

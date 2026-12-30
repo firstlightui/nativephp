@@ -70,6 +70,7 @@ slot: arbitrary text, controls, and layouts cannot be nested inside the row.
 | `state-label` | non-empty `string` | Required spoken meaning for a nonnormal state. |
 | `leading-actions` | `array` of action descriptors | Optional actions revealed from the logical leading edge inside List. |
 | `trailing-actions` | `array` of action descriptors | Optional actions revealed from the logical trailing edge inside List. |
+| `swipe-hint` | `bool` | Preview available swipe actions once when this row appears. Defaults to `false`. |
 | `context-menu` | `array` of menu item descriptors | Optional native context menu opened by long press, with matching screen-reader actions. |
 | `disabled` | `bool` | Prevents row and swipe action presses and exposes native disabled state. Defaults to `false`. |
 | `a11y-label` | non-empty `string` | Optional replacement for the combined visible accessible name. |
@@ -181,6 +182,14 @@ the reading direction, including RTL. Swipe to reveal, then tap a button:
 **full swipes never execute actions**. The ordinary `@press` remains independent.
 On Android, tapping an exposed foreground row closes its drawer; tap the closed
 row to invoke `@press`.
+
+To teach the gesture, add `:swipe-hint="$loop->first && $showHint"` to a
+swipe-enabled row in a Blade loop, or call `->swipeHint($showHint)` in PHP.
+The row briefly reveals the trailing side, then the leading side, and settles
+closed. It skips empty sides, disabled rows and reduced-motion settings.
+Touching the row cancels the preview. The hint never invokes a callback or
+adds an accessibility action. A row that appears again can hint again, so
+your app decides which row to flag and when to stop showing the hint.
 
 Swiping never removes a row. Even `role="destructive"` only selects semantic
 destructive styling; PHP decides whether to confirm, authorize, and delete.

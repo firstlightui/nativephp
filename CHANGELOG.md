@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Set `swipe-hint` on a [List Item](https://firstlightui.dev/docs/components/list-item) to preview its swipe actions once on appearance. Touch cancels the hint and reduced motion skips it. Run `php artisan native:install --force` and rebuild both native apps.
+
 ## 1.4.0-beta5 - 2026-12-30
 
 ### Added

@@ -50,6 +50,7 @@ struct ListItemRendererConfiguration: Equatable {
     let accessibilityLabel: String
     let accessibilityHint: String
     let callbackID: Int
+    let swipeHint: Bool
     let leadingActions: [ListItemSwipeAction]
     let trailingActions: [ListItemSwipeAction]
     let contextMenu: [ListItemMenuItem]
@@ -81,6 +82,7 @@ struct ListItemRendererConfiguration: Equatable {
         accessibilityLabel = node.props.getString("a11y_label")
         accessibilityHint = node.props.getString("a11y_hint")
         callbackID = node.onPress
+        swipeHint = node.props.getBool("swipe_hint")
         leadingActions = ListItemSwipeAction.decode(node.props.getString("firstlight_leading_actions_json"))
         trailingActions = ListItemSwipeAction.decode(node.props.getString("firstlight_trailing_actions_json"))
         contextMenu = ListItemMenuItem.decode(node.props.getString("firstlight_context_menu_json"))
@@ -97,6 +99,14 @@ struct ListItemRendererConfiguration: Equatable {
 
     var isEnabled: Bool {
         !disabled && callbackID != 0
+    }
+
+    var hintActions: [(edge: HorizontalEdge, action: ListItemSwipeAction)] {
+        guard swipeHint, isEnabled else { return [] }
+        var previews: [(HorizontalEdge, ListItemSwipeAction)] = []
+        if let trailing = trailingActions.first { previews.append((.trailing, trailing)) }
+        if let leading = leadingActions.first { previews.append((.leading, leading)) }
+        return previews
     }
 
     var resolvedAccessibilityLabel: String {

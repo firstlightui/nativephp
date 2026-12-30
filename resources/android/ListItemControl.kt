@@ -1,8 +1,11 @@
 package dev.firstlightui.plugins.firstlight_ui.ui
 
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -38,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +59,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -84,6 +89,7 @@ import androidx.compose.ui.semantics.stateDescription
 import coil3.compose.AsyncImage
 import com.nativephp.mobile.ui.MaterialIcon
 import com.nativephp.plugins.native_ui.NativeUITokens
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 enum class FirstlightListItemLeadingType(val wireName: String) {
@@ -157,7 +163,34 @@ fun FirstlightListItemControl(
     val activate: (Int) -> Unit = { callbackId ->
         if (configuration.actionEvent(callbackId) != null) onAction(callbackId)
     }
-    if (!configuration.enabled || (configuration.leadingActions + configuration.trailingActions).isEmpty()) {
+    val hasLeading = configuration.leadingActions.isNotEmpty()
+    val hasTrailing = configuration.trailingActions.isNotEmpty()
+    val swipeable = configuration.enabled && (hasLeading || hasTrailing)
+    val context = LocalContext.current
+    var hint by remember(configuration.nodeId) {
+        val preview = swipeable && configuration.swipeHint &&
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        mutableStateOf(if (preview) Animatable(0f) else null)
+    }
+    // Animate only the visual fraction. Never open a drawer or move the row's hit target.
+    hint?.let { motion ->
+        LaunchedEffect(motion, swipeable, configuration.swipeHint, hasLeading, hasTrailing) {
+            try {
+                if (!swipeable || !configuration.swipeHint) return@LaunchedEffect
+                delay(400)
+                suspend fun reveal(target: Float) {
+                    motion.animateTo(target, tween(220))
+                    delay(160)
+                    motion.animateTo(0f, tween(220))
+                }
+                if (hasTrailing) reveal(-1f)
+                if (hasLeading) reveal(1f)
+            } finally {
+                hint = null
+            }
+        }
+    }
+    if (!swipeable) {
         FirstlightListItemContent(configuration, tokens, onPress, modifier, activate, opaque = false)
         return
     }
@@ -170,25 +203,35 @@ fun FirstlightListItemControl(
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelLarge
 
-    BoxWithConstraints(modifier = modifier.clipToBounds()) {
+    // Keep the observer attached through up so the same pointer can drag the row.
+    val observeTouch = if (configuration.swipeHint) Modifier.pointerInput(configuration.nodeId) {
+        awaitPointerEventScope {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            hint = null
+        }
+    } else Modifier
+    BoxWithConstraints(modifier = modifier.clipToBounds().then(observeTouch)) {
         val widestLabel = (configuration.leadingActions + configuration.trailingActions).maxOf { action ->
             textMeasurer.measure(AnnotatedString(action.label), style = labelStyle).size.width
         }
         val actionWidth = with(density) { (widestLabel.toDp() + 16.dp).coerceAtLeast(88.dp).coerceAtMost(maxWidth) }
         val leadingWidth = with(density) { (actionWidth * configuration.leadingActions.size).coerceAtMost(maxWidth).toPx() }
         val trailingWidth = with(density) { (actionWidth * configuration.trailingActions.size).coerceAtMost(maxWidth).toPx() }
-        val actions = if (offset > 0) configuration.leadingActions else configuration.trailingActions.asReversed()
-        if (offset != 0f) {
+        val hintOffset = (hint?.value ?: 0f) * with(density) { minOf(64.dp, maxWidth / 4).toPx() }
+        val reveal = offset + hintOffset
+        val actions = if (reveal > 0) configuration.leadingActions else configuration.trailingActions.asReversed()
+        if (reveal != 0f) {
             Row(
                 modifier = Modifier
-                    .matchParentSize(),
-                horizontalArrangement = if (offset > 0) Arrangement.Start else Arrangement.End,
+                    .matchParentSize()
+                    .then(if (hintOffset != 0f) Modifier.clearAndSetSemantics {} else Modifier),
+                horizontalArrangement = if (reveal > 0) Arrangement.Start else Arrangement.End,
             ) {
                 Row(
                     modifier = Modifier
-                        .width(with(density) { (if (offset > 0) leadingWidth else trailingWidth).toDp() })
+                        .width(with(density) { (if (reveal > 0) leadingWidth else trailingWidth).toDp() })
                         .fillMaxHeight()
-                        .horizontalScroll(rememberScrollState(), reverseScrolling = offset < 0),
+                        .horizontalScroll(rememberScrollState(), reverseScrolling = reveal < 0),
                 ) {
                     actions.forEach { action ->
                         val destructive = action.role == "destructive"
@@ -200,7 +243,7 @@ fun FirstlightListItemControl(
                                     .width(actionWidth)
                                     .fillMaxHeight()
                                     .background(background)
-                                    .clickable(role = Role.Button) {
+                                    .clickable(enabled = hintOffset == 0f, role = Role.Button) {
                                         offset = 0f
                                         activate(action.callbackId)
                                     }
@@ -246,7 +289,8 @@ fun FirstlightListItemControl(
                 ),
             onAction = activate,
             // Revealed actions sit under the row, so it covers them while it moves.
-            opaque = offset != 0f || animatedOffset != 0f,
+            opaque = reveal != 0f || animatedOffset != 0f,
+            hintOffset = hintOffset,
         )
     }
 }
@@ -259,6 +303,7 @@ private fun FirstlightListItemContent(
     modifier: Modifier,
     onAction: (Int) -> Unit,
     opaque: Boolean,
+    hintOffset: Float = 0f,
 ) {
     val description = firstlightListItemDescription(
         headline = listOf(
@@ -341,7 +386,7 @@ private fun FirstlightListItemContent(
         }
         .alpha(if (configuration.disabled) 0.5f else 1f)
 
-    Box(modifier = rowModifier) {
+    Box(modifier = if (hintOffset == 0f) rowModifier else rowModifier.offset { IntOffset(hintOffset.roundToInt(), 0) }) {
         val containerColor = if (opaque || LocalFirstlightListRow.current) tokens.surface else Color.Transparent
         FirstlightListItemRow(configuration, tokens, isDark, containerColor)
         if (hasMenu) {

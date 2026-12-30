@@ -43,6 +43,8 @@ struct FirstlightListItemControl: View {
     var onAction: (Int) -> Void = { _ in }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hintActive = false
 
     private var stackedStatus: Bool {
         configuration.trailingType == .status && dynamicTypeSize.isAccessibilitySize
@@ -84,9 +86,16 @@ struct FirstlightListItemControl: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: minimumTarget, alignment: .leading)
+            .modifier(ListItemSwipeHint(active: $hintActive, configuration: configuration, tokens: tokens))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onAppear { hintActive = !reduceMotion && !configuration.hintActions.isEmpty }
+        .onDisappear { hintActive = false }
+        .onChange(of: reduceMotion) { _, _ in hintActive = false }
+        .onChange(of: configuration.swipeHint && configuration.isEnabled) { _, _ in hintActive = false }
+        .onChange(of: configuration.leadingActions) { _, _ in hintActive = false }
+        .onChange(of: configuration.trailingActions) { _, _ in hintActive = false }
         .disabled(!configuration.isEnabled)
         .opacity(configuration.disabled ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
@@ -216,6 +225,89 @@ struct FirstlightListItemControl: View {
                 .multilineTextAlignment(.trailing)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+// SwiftUI doesn't expose the system drawer's position. Slide only the button
+// label, keeping the real hit target and swipe actions in place.
+private struct ListItemSwipeHint: ViewModifier {
+    @Binding var active: Bool
+    let configuration: ListItemRendererConfiguration
+    let tokens: NativeUITokens
+    @State private var distance: CGFloat = 0
+    @State private var revealed = false
+    @State private var preview: (edge: HorizontalEdge, action: ListItemSwipeAction)?
+
+    func body(content: Content) -> some View {
+        if active {
+            let leading = preview?.edge == .leading
+            let displacement = leading ? distance : -distance
+            content
+                .onGeometryChange(for: CGFloat.self) { min(64, $0.size.width / 4) } action: { distance = $0 }
+                .overlay(alignment: leading ? .leading : .trailing) {
+                    if let action = preview?.action {
+                        let destructive = action.role == "destructive"
+                        Group {
+                            if action.icon.isEmpty {
+                                Text(action.label).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                            } else {
+                                NativeIcon.image(action.icon).font(.title3)
+                            }
+                        }
+                        .foregroundStyle(destructive ? tokens.onDestructive : tokens.onPrimary)
+                        .frame(width: distance)
+                        .frame(maxHeight: .infinity)
+                        .background(destructive ? tokens.destructive : tokens.primary)
+                        .offset(x: -displacement)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
+                }
+                .offset(x: revealed ? displacement : 0)
+                .clipped()
+                .contentShape(Rectangle())
+                .gesture(HintTouchObserver(active: $active))
+                .onDisappear {
+                    revealed = false
+                    preview = nil
+                }
+                .task {
+                    do {
+                        try await Task.sleep(for: .milliseconds(400))
+                        for item in configuration.hintActions {
+                            preview = item
+                            withAnimation(.easeInOut(duration: 0.22)) { revealed = true }
+                            try await Task.sleep(for: .milliseconds(380))
+                            withAnimation(.easeInOut(duration: 0.22)) { revealed = false }
+                            try await Task.sleep(for: .milliseconds(220))
+                        }
+                        active = false
+                    } catch { /* Touch or disappearance removed the preview. */ }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+// Never recognize a gesture: the List must be able to start a real swipe
+// from the very touch that interrupted the animation.
+private struct HintTouchObserver: UIGestureRecognizerRepresentable {
+    @Binding var active: Bool
+
+    final class Observer: UIGestureRecognizer {
+        var cancelHint: (() -> Void)?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            state = .failed
+            cancelHint?()
+        }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Observer {
+        let observer = Observer()
+        observer.cancelHint = { active = false }
+        return observer
     }
 }
 

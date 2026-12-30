@@ -162,6 +162,20 @@ final class ListItemSnapshotTests: XCTestCase {
         )
     }
 
+    func testSwipeHintPreviewsOnlyAvailableEdgesInOrder() {
+        let flag = ["swipe_hint": true]
+        func labels(_ node: NativeUINode) -> [String] {
+            ListItemRendererConfiguration(node: node).hintActions.map { $0.action.label }
+        }
+        XCTAssertEqual(labels(makeNode(actions: true, iconProps: flag)), ["Delete", "Archive"])
+        XCTAssertEqual(labels(makeNode(actions: true, iconProps: ["swipe_hint": true, "firstlight_trailing_actions_json": ""])), ["Archive"])
+        XCTAssertEqual(labels(makeNode(actions: true, iconProps: ["swipe_hint": true, "firstlight_leading_actions_json": ""])), ["Delete"])
+        XCTAssertTrue(labels(makeNode(actions: true)).isEmpty)
+        XCTAssertTrue(labels(makeNode(iconProps: flag)).isEmpty)
+        XCTAssertTrue(labels(makeNode(disabled: true, actions: true, iconProps: flag)).isEmpty)
+        XCTAssertTrue(labels(makeNode(callbackID: 0, actions: true, iconProps: flag)).isEmpty)
+    }
+
     func testSwipeActionsDispatchOnlyPublishedEnabledCallbacks() {
         let configuration = ListItemRendererConfiguration(node: makeNode(actions: true))
         XCTAssertEqual(configuration.leadingActions.map(\.label), ["Archive"])

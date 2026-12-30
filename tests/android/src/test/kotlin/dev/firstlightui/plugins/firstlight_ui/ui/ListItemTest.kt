@@ -1,5 +1,6 @@
 package dev.firstlightui.plugins.firstlight_ui.ui
 
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -46,6 +48,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ListItemContractTest {
@@ -283,6 +286,96 @@ class ListItemContractTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ListItemSwipeInteractionTest {
+    @Test
+    fun `remove animations suppresses the hint without hiding real swipe actions`() {
+        val resolver = RuntimeEnvironment.getApplication().contentResolver
+        val scale = Settings.Global.ANIMATOR_DURATION_SCALE
+        val original = Settings.Global.getString(resolver, scale)
+        try {
+            Settings.Global.putFloat(resolver, scale, 0f)
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent {
+                    FirstlightListItemControl(ListItemRendererConfiguration(screenshotNode(actions = true, swipeHint = true)),
+                        NativeUITheme.light, { error("press") })
+                }
+                val title = onNodeWithText("Account", useUnmergedTree = true)
+                mainClock.advanceTimeBy(100)
+                val start = title.getUnclippedBoundsInRoot().left
+                repeat(16) {
+                    mainClock.advanceTimeBy(100)
+                    assertEquals(start, title.getUnclippedBoundsInRoot().left)
+                }
+                mainClock.autoAdvance = true
+                onNodeWithContentDescription("Account. Manage your profile and security").performTouchInput { swipeRight() }
+                onNodeWithText("Archive").assertIsDisplayed()
+            }
+        } finally {
+            Settings.Global.putString(resolver, scale, original)
+        }
+    }
+
+    @Test
+    fun `hint shows only available sides in order once per appearance`() {
+        val both = ListItemRendererConfiguration(screenshotNode(actions = true, swipeHint = true))
+        for (item in listOf(both, both.copy(leadingActions = emptyList()), both.copy(trailingActions = emptyList()))) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                val published = mutableStateOf(item)
+                setContent {
+                    FirstlightListItemControl(published.value, NativeUITheme.light, { error("press") },
+                        onAction = { error("action") })
+                }
+                val title = onNodeWithText("Account", useUnmergedTree = true)
+                fun left() = title.getUnclippedBoundsInRoot().left
+                mainClock.advanceTimeBy(100)
+                val start = left()
+                mainClock.advanceTimeBy(600)
+                if (item.trailingActions.isNotEmpty()) {
+                    assertTrue(left() < start)
+                    onAllNodesWithText("Delete").assertCountEquals(0)
+                    mainClock.advanceTimeBy(640)
+                }
+                if (item.leadingActions.isNotEmpty()) {
+                    assertTrue(left() > start)
+                    mainClock.advanceTimeBy(640)
+                }
+                assertEquals(start, left())
+                published.value = item.copy(supporting = "Updated")
+                mainClock.advanceTimeBy(700)
+                assertEquals(start, left())
+            }
+        }
+    }
+
+    @Test
+    fun `down on the preview cancels it and the same gesture can swipe`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val actions = mutableListOf<Int>()
+        setContent {
+            FirstlightListItemControl(ListItemRendererConfiguration(screenshotNode(actions = true, swipeHint = true)),
+                NativeUITheme.light, { error("press") }, onAction = { actions += it })
+        }
+        val row = onNodeWithContentDescription("Account. Manage your profile and security")
+        val title = onNodeWithText("Account", useUnmergedTree = true)
+        mainClock.advanceTimeBy(100)
+        val start = title.getUnclippedBoundsInRoot().left
+        mainClock.advanceTimeBy(600)
+        assertTrue(title.getUnclippedBoundsInRoot().left < start)
+        row.performTouchInput { down(centerRight) }
+        mainClock.advanceTimeBy(32)
+        assertEquals(start, title.getUnclippedBoundsInRoot().left)
+        mainClock.autoAdvance = true
+        row.performTouchInput {
+            moveTo(center)
+            moveTo(centerLeft)
+            up()
+        }
+        assertTrue(actions.isEmpty())
+        onNodeWithText("Delete").performClick()
+        assertEquals(listOf(52), actions)
+    }
+
     @Test
     fun `row semantics preserve authored sentence stops without adding duplicates`() = runComposeUiTest {
         setContent {
@@ -571,6 +664,7 @@ private fun screenshotNode(
     trailingValue: String = "chevron_right",
     disabled: Boolean = false,
     actions: Boolean = false,
+    swipeHint: Boolean = false,
     menu: Boolean = false,
 ) = NativeUINode(
     id = headline.hashCode(),
@@ -584,6 +678,7 @@ private fun screenshotNode(
             "trailing_type" to trailingType,
             "trailing_value" to trailingValue,
             "disabled" to disabled,
+            "swipe_hint" to swipeHint,
             "firstlight_leading_actions_json" to if (actions) LEADING_ACTIONS else "",
             "firstlight_trailing_actions_json" to if (actions) TRAILING_ACTIONS else "",
             "firstlight_context_menu_json" to if (menu) CONTEXT_MENU else "",

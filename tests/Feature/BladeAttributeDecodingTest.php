@@ -144,6 +144,15 @@ it('keeps upstream unknown-tag diagnostics inside Firstlight containers', functi
     renderFirstlightBladeTree('<firstlight:list><missing-control /></firstlight:list>', []);
 })->throws(\Native\Mobile\Edge\Exceptions\UnknownElementException::class, 'missing-control');
 
+it('binds the swipe hint to the row selected by the app', function () {
+    $tree = renderFirstlightBladeTree(
+        '<firstlight:list-item headline="Issue" :swipe-hint="$loop->first && $showHint" @press="openIssue" />',
+        ['loop' => (object) ['first' => true], 'showHint' => true],
+    );
+
+    expect($tree['props']['swipe_hint'])->toBeTrue();
+});
+
 it('omits nullable and empty optional list row text through Blade', function (mixed $value) {
     $tree = renderFirstlightBladeTree(
         '<firstlight:list-item headline="Issue" :supporting="$value" :trailing-text="$value" @press="openIssue" />',

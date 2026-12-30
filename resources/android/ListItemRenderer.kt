@@ -99,6 +99,7 @@ data class ListItemRendererConfiguration(
     val statusTone: String = "neutral",
     val state: String = "normal",
     val stateLabel: String = "",
+    val swipeHint: Boolean = false,
     // `navigates` is not read: Material rows draw no disclosure indicator, so the
     // iOS-only chevron has no Android expression (Constitution V.4).
 ) {
@@ -131,6 +132,7 @@ data class ListItemRendererConfiguration(
         statusTone = node.props.getString("trailing_status_tone", "neutral"),
         state = node.props.getString("state", "normal"),
         stateLabel = node.props.getString("state_label"),
+        swipeHint = node.props.getBool("swipe_hint"),
     )
 
     val enabled: Boolean
