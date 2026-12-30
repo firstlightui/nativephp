@@ -1,6 +1,6 @@
 ---
 title: Recognise speech on the device
-description: Add a mic button with Local Speech, preview a short command and keep only the final transcript on iOS and Android.
+description: Transcribe speech locally on iOS and Android, show partial results and keep the final transcript.
 type: how-to
 audience: consumer
 sources:
@@ -10,7 +10,7 @@ sources:
 
 # Recognise speech on the device
 
-Use [Local Speech](https://github.com/firstlightui/local-speech) to fill a command field from the microphone. The phone recognises the words locally. Your app decides whether to send the resulting text anywhere. If you need to upload audio instead, see [Record and upload audio](record-and-upload-audio.md).
+Use [Local Speech](https://github.com/firstlightui/local-speech) to turn speech into text without uploading audio. This example shows a live preview while someone speaks and puts the final transcript in an editable text field.
 
 ## Install and rebuild
 
@@ -26,10 +26,10 @@ Check that `App\Providers\NativeServiceProvider::plugins()` includes `Firstlight
 
 ## Let one button start and finish listening
 
-Add this button to your SuperNative view. Show `$preview` separately from the editable `$command` and display `$speechError` when set.
+Add this button to your SuperNative view. Show `$preview` separately from the editable `$transcript` and display `$speechError` when set.
 
 ```blade
-<native:button @press="toggleMic">{{ $speechId === null ? 'Speak command' : 'Finish speaking' }}</native:button>
+<native:button @press="toggleMic">{{ $speechId === null ? 'Start listening' : 'Finish speaking' }}</native:button>
 ```
 
 Import these classes and add the properties and handlers to your component. `start()` returns a session ID while permission and recognition are still pending. Keep it until a final result or failure arrives.
@@ -44,7 +44,7 @@ use Native\Mobile\Attributes\On;
 // Inside the component:
 public ?string $speechId = null;
 public string $preview = '';
-public string $command = '';
+public string $transcript = '';
 public ?string $speechError = null;
 
 public function toggleMic(): void
@@ -82,7 +82,7 @@ public function finishSpeech(string $id, string $text): void
 
     $this->speechId = null;
     $this->preview = '';
-    $this->command = trim($text);
+    $this->transcript = trim($text);
 }
 
 #[On(SpeechFailed::class)]
@@ -96,7 +96,7 @@ public function speechFailed(string $id, string $code, string $message): void
 }
 ```
 
-Speak a short phrase, then tap **Finish speaking** if the phone is still listening. Check that only the final words fill the command field. A preview can change, arrive late or never appear. Never submit a preview on timeout. Background conversation can produce a valid final result, so let the user review the text and confirm consequential actions before sending.
+Tap **Start listening** and speak a sentence. Tap **Finish speaking** if the phone is still listening. A preview can change, arrive late or never appear. Only a matching `FinalTranscript` should replace the editable text. If recognition times out, keep the previous text and let the user retry.
 
 `stop()` requests a final result. To discard a recording when leaving the screen, save the ID, clear `$speechId` and the preview, then call `Speech::stop()` with the saved ID. Late events will no longer match.
 
