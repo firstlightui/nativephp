@@ -15,12 +15,12 @@ enum FeedbackCenterPresentation {
         reduceMotion ? .opacityOnly : .moveAndFade
     }
 
-    static func transition(reduceMotion: Bool) -> AnyTransition {
+    static func transition(reduceMotion: Bool, edge: Edge) -> AnyTransition {
         switch motionStyle(reduceMotion: reduceMotion) {
         case .opacityOnly:
             .opacity
         case .moveAndFade:
-            .move(edge: .bottom).combined(with: .opacity)
+            .move(edge: edge).combined(with: .opacity)
         }
     }
 }

@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +37,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nativephp.mobile.ui.nativerender.NativeUINode
 import com.nativephp.plugins.native_ui.NativeUITheme
 import com.nativephp.plugins.native_ui.NativeUITokens
@@ -87,6 +91,29 @@ data class FeedbackCenterRenderingPolicy(val tone: FeedbackCenterTone) {
 
         /** The action sits beside the message, which wraps, until large text needs the room. */
         fun actionOnNewLine(fontScale: Float): Boolean = fontScale >= ReflowFontScale
+
+        // NativePHP's Scaffold is inside the root host. Reserve the expanded bar
+        // even while scrolling, so a returning title can't cover the snackbar.
+        @OptIn(ExperimentalMaterial3Api::class)
+        fun topBarHeight(root: NativeUINode, density: Density): Dp {
+            if (root.props.getBool("hide_nav_bar")) return 0.dp
+            val tabs = root.type == "native_root_tabs"
+            if (!tabs && root.type != "native_root_stack") return 0.dp
+            val prefix = if (tabs) "nav_" else ""
+            val title = root.props.getString("${prefix}title").isNotEmpty()
+            val text = title || root.props.getString("${prefix}subtitle").isNotEmpty()
+            val custom = root.children.any { it.type == "top_bar_title" }
+            val search = root.props.getString("${prefix}search_placeholder").isNotEmpty() &&
+                !(tabs && root.children.any { it.type == "bottom_nav_item" && it.props.getBool("search") })
+            if (tabs && !title && !custom && !search && !root.props.getBool("nav_back") &&
+                root.children.none { it.type == "top_bar_action" } &&
+                (root.atTabRoot() || root.props.getInt("stack_depth") <= 1)) return 0.dp
+
+            val large = text && root.props.getString("${prefix}display_mode") == "large"
+            val bar = if (large) TopAppBarDefaults.LargeAppBarExpandedHeight else TopAppBarDefaults.TopAppBarExpandedHeight
+            // Inline search below a title: 8 dp outer and 12 dp inner vertical padding per side.
+            return if (search && (text || custom)) bar + 40.dp + with(density) { maxOf(20.dp, 24.sp.toDp()) } else bar
+        }
 
         /**
          * The tab bar NativePHP draws inside the content this host wraps: Material's 80 dp

@@ -7117,6 +7117,18 @@ This publishes one app-level native message and returns its stable string ID. Th
 
 Transient Feedback is for brief outcomes that may cross screen navigation. Use [Callout](callout.md) for persistent content in the authored layout, [Alert Dialog](alert-dialog.md) when the user must acknowledge one message, and [Confirmation Dialog](confirmation-dialog.md) when work must pause for a confirm/cancel decision.
 
+## Position feedback across the app
+
+Feedback appears at the bottom by default. To keep bottom buttons clear, add this entry to the array returned by `config/firstlight.php`:
+
+```php
+'feedback' => ['position' => 'top'],
+```
+
+On iOS and Android, `top` places every message below the status bar and any native top navigation. Screens without a top bar leave only the safe area and normal spacing. Use `bottom` or omit the setting to restore the default. Unrecognised values also fall back to `bottom`.
+
+The setting applies to the whole queue. Existing `Feedback` calls stay the same. Rebuild both native apps when upgrading to a package with this option. A PHP-only over-the-air update cannot add placement support to older native hosts.
+
 ## Factories and builder
 
 The public identity is `FirstlightUI\Facades\Feedback`.
@@ -7289,11 +7301,11 @@ Use a stable authored ID when later code must update or remove an item. Use the 
 
 Automatic feedback starts with a four-second minimum. Longer text may increase message time up to ten seconds, and an action adds two seconds. Platform accessibility policy may extend that duration.
 
-Automatic feedback with an action, such as Undo, also presents a native dismiss control next to the action, so the person can clear it before it times out instead of waiting for it to stop covering the bottom of the screen. Its timeout still applies. Pressing the dismiss control dispatches only `FeedbackDismissed` with `FeedbackDismissReason::Manual`. Automatic feedback without an action has no visible dismiss control.
+Automatic feedback with an action, such as Undo, also presents a native dismiss control next to the action, so the person can clear it before it times out. Its timeout still applies. Pressing the dismiss control dispatches only `FeedbackDismissed` with `FeedbackDismissReason::Manual`. Automatic feedback without an action has no visible dismiss control.
 
 `hold()` disables automatic timeout. A held item always presents the dismiss control; its optional application action remains available. Either user action advances the queue. `Feedback::dismiss()` removes held and automatic items alike without an application event.
 
-The dismiss control shows the package chrome label `Dismiss` with an × symbol on iOS and an × icon on Android, and both platforms expose the accessible label `Dismiss feedback`. There is no swipe-to-dismiss gesture. There is no public duration, position, animation, close-label, or stacking option.
+The dismiss control shows the package chrome label `Dismiss` with an × symbol on iOS and an × icon on Android, and both platforms expose the accessible label `Dismiss feedback`. There is no swipe-to-dismiss gesture. There is no per-message position, duration, animation, close-label, or stacking option.
 
 ## Navigation, background, and process lifecycle
 
@@ -7321,7 +7333,7 @@ Disabled, loading, model binding, rich content, multiple actions, icons, per-pla
 
 ## Platform behaviour
 
-iOS presents a bottom SwiftUI notice with semantic SF Symbols, native buttons, safe-area spacing, Dynamic Type, and a reduced-motion-aware transition. On iOS 26 and later the notice and its buttons are Liquid Glass, tinted for a warning; before iOS 26 the notice is a material card. Android presents a bottom Material 3 `Snackbar` on the inverse surface with the action beside the message and a tone-coloured icon (warning keeps its warning colours), navigation-bar and IME padding, and TalkBack live-region behaviour.
+iOS presents a SwiftUI notice with semantic SF Symbols, native buttons, safe-area spacing, Dynamic Type, and a reduced-motion-aware transition. On iOS 26 and later the notice and its buttons are Liquid Glass, tinted for a warning; before iOS 26 the notice is a material card. Android presents a Material 3 `Snackbar` on the inverse surface with the action beside the message and a tone-coloured icon (warning keeps its warning colours), safe-area spacing, and TalkBack live-region behaviour. At the bottom it also clears the tab bar and keyboard.
 
 Both platforms own one visible item and the same FIFO/event contract. Native expression differs by platform; Firstlight guarantees behavioural parity rather than identical geometry. Held and actionable items expose a dismiss control whose visible and accessibility labels are package chrome; see [Localize chrome](../how-to/localize.md).
 

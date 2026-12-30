@@ -39,6 +39,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -383,6 +386,36 @@ class FeedbackCenterQueueTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class FeedbackCenterSemanticsTest {
+    @Test
+    fun `top feedback clears navigation and drops the gap when navigation hides`() = runComposeUiTest {
+        val center = centerNode(feedbackNode(hold = true)).copy(props = GenericProps(mapOf("position" to "top")))
+        val tabs = NativeUINode(99, "native_root_tabs", GenericProps(mapOf("nav_title" to "Appointments")), children = listOf(center))
+        var root by mutableStateOf(tabs)
+        NativeRootHostRegistry.clearForTests()
+        registerFirstlightUI(ApplicationProvider.getApplicationContext())
+        val host = checkNotNull(NativeRootHostRegistry.registration("firstlight.feedback-center")).host
+        lateinit var view: android.view.View
+        setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            MaterialTheme { host(root) { Text("Screen") } }
+        }
+        val notice = onNodeWithText("Appointment saved")
+        val titled = notice.fetchSemanticsNode().boundsInRoot.top
+        runOnIdle { root = tabs.copy(props = tabs.props.with("hide_nav_bar", true)) }
+        val plain = notice.fetchSemanticsNode().boundsInRoot.top
+        assertEquals(with(density) { 64.dp.toPx() }, titled - plain, 1f)
+        assertTrue(plain < with(density) { 100.dp.toPx() })
+        runOnIdle {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 37, 0, 0))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(view, insets)
+        }
+        assertEquals(plain + 37, notice.fetchSemanticsNode().boundsInRoot.top, 1f)
+        runOnIdle { root = tabs.copy(children = listOf(center.copy(props = GenericProps()))) }
+        assertTrue(notice.fetchSemanticsNode().boundsInRoot.top > titled)
+    }
+
     @Test
     fun `production host owns exactly one id keyed live region and keeps same id announcement stable`() = runComposeUiTest {
         val events = mutableListOf<Pair<Int, Int>>()

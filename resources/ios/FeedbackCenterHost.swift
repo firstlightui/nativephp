@@ -1,6 +1,63 @@
 import Accessibility
 import SwiftUI
 
+// The registered host wraps NavigationStack, so its own safe area excludes
+// the status bar but doesn't know about the navigation bar inside the stack.
+struct FeedbackNavigationInset: UIViewRepresentable {
+    @Binding var inset: CGFloat
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.report = { if inset != $0 { inset = $0 } }
+        view.setNeedsLayout()
+    }
+
+    final class Probe: UIView {
+        var report: ((CGFloat) -> Void)?
+        private var observations: [NSKeyValueObservation] = []
+        private weak var bar: UINavigationBar?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let window else { return }
+            func visibleBar(_ controller: UIViewController?) -> UINavigationBar? {
+                guard let controller, let view = controller.viewIfLoaded,
+                      view.window === window, !view.isHidden else { return nil }
+                if let tabs = controller as? UITabBarController {
+                    return visibleBar(tabs.selectedViewController)
+                }
+                if let navigation = controller as? UINavigationController {
+                    return navigation.navigationBar
+                }
+                for child in controller.children {
+                    if let bar = visibleBar(child) { return bar }
+                }
+                return nil
+            }
+            let current = visibleBar(window.rootViewController)
+            if current !== bar {
+                bar = current
+                observations = []
+                if let current {
+                    // UIKit changes bar geometry on the main thread, including
+                    // large-title collapse without a new PHP publication.
+                    let invalidate: @Sendable () -> Void = { [weak self] in
+                        MainActor.assumeIsolated { self?.setNeedsLayout() }
+                    }
+                    observations = [
+                        current.observe(\.bounds) { _, _ in invalidate() },
+                        current.observe(\.center) { _, _ in invalidate() },
+                        current.observe(\.isHidden) { _, _ in invalidate() },
+                    ]
+                }
+            }
+            let bottom = current.flatMap { $0.isHidden ? nil : $0.convert($0.bounds, to: self).maxY } ?? 0
+            DispatchQueue.main.async { [weak self] in self?.report?(max(0, bottom)) }
+        }
+    }
+}
+
 private struct FeedbackCenterSchedule: Equatable {
     let feedbackID: String?
     let suspended: Bool
@@ -22,6 +79,7 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     @State private var queue = FeedbackCenterQueueState(now: 0)
     @State private var announcements = FeedbackCenterAnnouncementState()
     @State private var accessibilityControlFocused = false
+    @State private var navigationInset: CGFloat = 0
 
     init(centerNode: NativeUINode?, @ViewBuilder content: () -> Content) {
         self.centerNode = centerNode
@@ -48,10 +106,16 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        let top = centerNode?.props.getString("position") == "top"
+        ZStack(alignment: top ? .top : .bottom) {
             content
 
             if let visible = queue.visible {
+                if top {
+                    FeedbackNavigationInset(inset: $navigationInset)
+                        .frame(height: 0)
+                        .allowsHitTesting(false)
+                }
                 FirstlightFeedbackCenterControl(
                     configuration: visible,
                     tokens: themeStore.resolve(for: colorScheme),
@@ -69,9 +133,10 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
                 // Keeps a readable width on iPad, and clear of the side insets in landscape.
                 .frame(maxWidth: 560)
                 .safeAreaPadding(.horizontal, 12)
-                .safeAreaPadding(.bottom, 12)
+                .safeAreaPadding(top ? .top : .bottom, 12)
+                .padding(.top, top ? navigationInset : 0)
                 .transition(FeedbackCenterPresentation.transition(
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion, edge: top ? .top : .bottom
                 ))
                 .zIndex(1)
             }

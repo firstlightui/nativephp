@@ -2,6 +2,8 @@
 
 namespace FirstlightUI\Elements;
 
+use Illuminate\Container\Container;
+use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\Element;
 
 final class FeedbackCenter extends Element
@@ -24,5 +26,12 @@ final class FeedbackCenter extends Element
     public function getStyle(): array
     {
         return [];
+    }
+
+    protected function resolveProps(CallbackRegistry $registry): array
+    {
+        return data_get(Container::getInstance(), 'config.firstlight.feedback.position') === 'top'
+            ? ['position' => 'top']
+            : [];
     }
 }

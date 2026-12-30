@@ -349,6 +349,20 @@ it('completes a semantic id once across refreshed and stale publications on the 
     ]);
 });
 
+it('publishes placement once on the center and defaults to bottom', function () {
+    $store = app(FeedbackStore::class);
+    app(FeedbackManager::class)->success('Saved')->send();
+    expect(renderFeedbackCenter($store)['props']['position'] ?? 'bottom')->toBe('bottom');
+
+    app('config')['firstlight'] = ['feedback' => ['position' => 'top']];
+    $tree = renderFeedbackCenter($store);
+    expect($tree['props']['position'] ?? null)->toBe('top')
+        ->and($tree['children'][0]['props'])->not->toHaveKey('position');
+
+    app('config')['firstlight'] = ['feedback' => ['position' => 'middle']];
+    expect(renderFeedbackCenter($store)['props']['position'] ?? 'bottom')->toBe('bottom');
+});
+
 it('publishes the full fifo queue with package-owned callbacks', function () {
     $store = app(FeedbackStore::class);
     app(FeedbackManager::class)->success('Saved')->id('saved')

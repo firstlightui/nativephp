@@ -3,12 +3,19 @@ package dev.firstlightui.plugins.firstlight_ui.ui
 import android.content.Context
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -83,6 +91,7 @@ internal class FeedbackCenterHostRuntime(
 fun FirstlightFeedbackCenterHost(
     centerNode: NativeUINode?,
     tabBarHeight: Dp = 0.dp,
+    topBarHeight: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -97,7 +106,7 @@ fun FirstlightFeedbackCenterHost(
             nowMillis = ::nowMillis,
         )
     }
-    FirstlightFeedbackCenterHost(centerNode, runtime, tabBarHeight, content)
+    FirstlightFeedbackCenterHost(centerNode, runtime, tabBarHeight, topBarHeight, content)
 }
 
 @Composable
@@ -105,6 +114,7 @@ internal fun FirstlightFeedbackCenterHost(
     centerNode: NativeUINode?,
     runtime: FeedbackCenterHostRuntime,
     tabBarHeight: Dp = 0.dp,
+    topBarHeight: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -181,19 +191,29 @@ internal fun FirstlightFeedbackCenterHost(
         content()
 
         if (visible != null) {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
+            val top = centerNode?.props?.getString("position") == "top"
+            val placement = if (top) {
+                Modifier.align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = topBarHeight)
+            } else {
+                Modifier.align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .imePadding()
-                    // Material places a snackbar above the navigation bar, not over it.
                     .padding(bottom = tabBarHeight)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            }
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = placement.padding(12.dp),
             ) { snackbarData ->
                 val current = runtime.visible
                 if (current != null) {
-                    BoxWithConstraints {
+                    val entry = if (top) {
+                        val offset = remember(snackbarData) { Animatable(-1f) }
+                        LaunchedEffect(offset) { offset.animateTo(0f, tween(180)) }
+                        Modifier.graphicsLayer { translationY = offset.value * size.height }
+                    } else Modifier
+                    BoxWithConstraints(entry) {
                         val actionOnNewLine = FeedbackCenterRenderingPolicy.actionOnNewLine(
                             fontScale = LocalDensity.current.fontScale,
                         )

@@ -1,8 +1,32 @@
+import UIKit
 import XCTest
 
 @testable import FirstlightIOSControls
 
 final class FeedbackCenterTests: XCTestCase {
+    @MainActor
+    func testFeedbackInsetCountsOnlyNavigationBelowTheSafeArea() async {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        let probe = FeedbackNavigationInset.Probe(frame: CGRect(x: 0, y: 10, width: 390, height: 0))
+        var inset: CGFloat?
+        probe.report = { inset = $0 }
+        window.addSubview(probe)
+        probe.setNeedsLayout()
+        probe.layoutIfNeeded()
+        await Task.yield()
+        XCTAssertEqual(inset, navigation.navigationBar.frame.maxY - 10)
+
+        navigation.setNavigationBarHidden(true, animated: false)
+        window.layoutIfNeeded()
+        await Task.yield()
+        XCTAssertEqual(inset, 0)
+    }
+
     func testReconcilePreservesFIFOAndRefreshesCallbacksWithoutRestarting() {
         var state = FeedbackCenterQueueState(now: 100)
         state.reconcile([item(id: "one", action: 11), item(id: "two", timeout: 22)], now: 100)

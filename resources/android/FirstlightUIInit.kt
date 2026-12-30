@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.nativephp.mobile.ui.nativerender.NativeRootHostRegistry
 import com.nativephp.mobile.ui.nativerender.NativeTabPresentationRegistry
 import dev.firstlightui.plugins.firstlight_ui.ui.FeedbackCenterRenderingPolicy
@@ -28,6 +30,9 @@ fun registerFirstlightUI(context: Context) {
         val center = root.children.firstOrNull { it.type == "firstlight.feedback-center" }
         FirstlightFeedbackCenterHost(
             centerNode = center,
+            topBarHeight = if (center?.props?.getString("position") == "top") {
+                FeedbackCenterRenderingPolicy.topBarHeight(root, LocalDensity.current)
+            } else 0.dp,
             tabBarHeight = FeedbackCenterRenderingPolicy.tabBarHeight(
                 root,
                 imeVisible = WindowInsets.isImeVisible,
