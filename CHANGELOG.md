@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta5 - 2026-12-30
+
+### Added
+
+- Set `firstlight.feedback.position` to `top` to show all [Transient Feedback](https://firstlightui.dev/docs/components/transient-feedback) below the status bar and any top navigation on iOS and Android. The default remains `bottom`. Existing feedback calls stay the same. Run `php artisan native:install --force` and rebuild both native apps. A PHP-only update cannot add this option to older builds.
+
 ## 1.4.0-beta4 - 2026-12-22
 
 ### Changed
