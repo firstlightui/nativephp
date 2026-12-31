@@ -72,7 +72,8 @@ tick, click or heavy click.
 | Component | iOS | Android |
 | --- | --- | --- |
 | Button, Icon Button | Silent; `haptic` plays as the tap fires | Silent; `haptic` plays on touch down |
-| Switch, Checkbox | System Switch haptic; Checkbox silent | `toggle-on` / `toggle-off` on the local proposal |
+| Switch | `toggle-on` / `toggle-off` on the local proposal | Same |
+| Checkbox | Silent | `toggle-on` / `toggle-off` on the local proposal |
 | Pill Group | Silent | `toggle-on` / `toggle-off` |
 | Segmented, Tabs | UIKit's own | `selection` |
 | Stepper | Silent | `selection` per step |

@@ -11,6 +11,7 @@ struct SwitchRendererConfiguration: Equatable {
     let helper: String
     let error: String
     let disabled: Bool
+    let hapticsEnabled: Bool
     let accessibilityLabel: String
     let accessibilityHint: String
     let onChangeCallback: Int
@@ -25,6 +26,7 @@ struct SwitchRendererConfiguration: Equatable {
         helper = props.getString("helper")
         error = props.getString("error")
         disabled = props.getBool("disabled")
+        hapticsEnabled = props.getString("haptic") != FirstlightHaptic.none.rawValue
         accessibilityLabel = explicitAccessibilityLabel.isEmpty ? label : explicitAccessibilityLabel
         accessibilityHint = props.getString("a11y_hint")
         onChangeCallback = props.getCallbackId("on_change")
@@ -44,6 +46,7 @@ struct SwitchRendererState: Equatable {
         pendingProposal = nil
     }
 
+    @MainActor
     mutating func proposeChange() -> SwitchRendererEvent? {
         guard !configuration.disabled,
               configuration.onChangeCallback != 0,
@@ -54,6 +57,9 @@ struct SwitchRendererState: Equatable {
 
         let proposal = !configuration.value
         pendingProposal = proposal
+        if configuration.hapticsEnabled {
+            FirstlightHaptics.shared.play(proposal ? .toggleOn : .toggleOff)
+        }
 
         return .toggleChange(
             callbackId: configuration.onChangeCallback,

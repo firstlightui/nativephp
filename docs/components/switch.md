@@ -130,7 +130,7 @@ takes precedence over helper text and is included in accessibility semantics.
 
 iOS uses a genuine SwiftUI `Toggle` with the native switch style and system motion. Android uses a genuine Material 3 `Switch` inside a row-owned switch semantic target, preserving Material state layers and TalkBack behaviour. The public EDGE API and server-authoritative state contract are shared; native geometry, presentation, and interaction remain platform-specific.
 
-On iOS the native `Toggle` plays the system switch haptic. On Android, Switch plays `toggle-on` or `toggle-off` as the user proposes a change, before PHP accepts it. Both follow the device's haptics setting; `haptic="none"` silences the Android haptic. See [Play haptics](../how-to/play-haptics.md).
+On both platforms, Switch requests `toggle-on` or `toggle-off` once when it sends a user proposal, before PHP responds. iOS uses the same selection haptic for both directions. Repeated taps while a proposal is pending and programmatic updates request no feedback. Set `haptic="none"` to silence this Switch. App and device haptic settings also apply. See [Play haptics](../how-to/play-haptics.md).
 
 ## Compatibility
 

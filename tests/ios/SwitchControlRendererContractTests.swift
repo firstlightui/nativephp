@@ -41,6 +41,29 @@ final class SwitchControlRendererContractTests: XCTestCase {
         XCTAssertNil(state.proposeChange())
     }
 
+    func testOnlyAdmittedUserProposalsPlayToggleFeedback() {
+        var played: [FirstlightHaptic] = []
+        FirstlightHaptics.shared.recorder = { played.append($0) }
+        defer { FirstlightHaptics.shared.recorder = nil }
+
+        var state = SwitchRendererState(node: switchNode(value: false))
+        XCTAssertNotNil(state.proposeChange())
+        XCTAssertEqual(played, [.toggleOn])
+        XCTAssertNil(state.proposeChange())
+        state.serverPublished(tree(value: true))
+        XCTAssertNotNil(state.proposeChange())
+        state.serverPublished(tree(value: true)) // PHP rejected the change.
+        state.serverPublished(tree(value: false)) // Programmatic update.
+
+        for node in [switchNode(value: false, disabled: true), switchNode(value: false, callbackId: 0)] {
+            state.serverPublished(NativeUITree(version: 1, callbackCount: 1, root: node))
+            XCTAssertNil(state.proposeChange())
+        }
+        state.serverPublished(NativeUITree(version: 1, callbackCount: 1, root: switchNode(value: false, haptic: "none")))
+        XCTAssertNotNil(state.proposeChange())
+        XCTAssertEqual(played, [.toggleOn, .toggleOff])
+    }
+
     func testRejectedIdenticalPublicationClearsPendingWithoutChangingValue() {
         var state = SwitchRendererState(node: switchNode(value: false))
         _ = state.proposeChange()
@@ -108,6 +131,7 @@ final class SwitchControlRendererContractTests: XCTestCase {
         value: Bool,
         disabled: Bool = false,
         callbackId: Int = 41,
+        haptic: String = "",
         helper: String = "Receive updates about new activity.",
         error: String = "",
         accessibilityLabel: String = "Receive notifications"
@@ -123,6 +147,7 @@ final class SwitchControlRendererContractTests: XCTestCase {
                 "helper": helper,
                 "error": error,
                 "disabled": disabled,
+                "haptic": haptic,
                 "a11y_label": accessibilityLabel,
                 "a11y_hint": "Controls notification delivery",
                 "on_change": callbackId,

@@ -36,11 +36,12 @@ Most screens need no code. Firstlight already plays:
 | --- | --- |
 | A Feedback with tone `success`, `warning` or `danger`, sent while PHP handles a tap, change or submit | Success, Warning or Error |
 | A press or submit that leaves validation errors | Error |
-| Switch, Checkbox and Pill Group changes on Android | Toggle on or off |
+| Switch proposals on iOS and Android | Toggle on or off (selection on iOS) |
+| Checkbox and Pill Group changes on Android | Toggle on or off |
 | Segmented, Tabs and Stepper changes on Android | Selection |
 | Each step of a stepped Slider on Android | Tick |
 
-On iOS, Switch, Slider, pickers and menus play the system's own haptics, so
+On iOS, Slider, pickers and menus play the system's own haptics, so
 Firstlight adds nothing to them.
 
 Ordinary buttons stay silent, as they do on both platforms. Feedback that no
@@ -163,8 +164,7 @@ on the control for anything that should feel instant.
 - Send a Feedback without its haptic: `Feedback::danger('Not saved')->withoutHaptic()->send()`.
 - Silence a control's default: `<firstlight:switch haptic="none" ... />`. Controls
   with a touch default accept `none`. Toolbar Item also accepts named patterns.
-  On iOS this does not
-  silence the system's own Switch and Slider haptics.
+  This does not silence feedback that iOS provides independently, such as Slider haptics.
 - Turn every Firstlight haptic off for an in-app setting: `Haptics::setEnabled(false)`.
   The device remembers the choice, and controls obey it without a round trip.
 

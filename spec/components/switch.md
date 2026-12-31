@@ -64,7 +64,7 @@ expected during development.
 
 The element type is `firstlight.switch`. Props are `value`, `label`,
 `helper`, `error`, `disabled`, optional `a11y_label`, optional `a11y_hint`,
-and optional registered `on_change`. No sync timing props are published.
+optional `haptic` (`none`) and optional registered `on_change`. No sync timing props are published.
 Layout remains in the standard Element Tree layout payload.
 
 `FieldErrorBinder` fills `error` from the current MessageBag for the
@@ -82,6 +82,10 @@ proposal, so a rejected proposal leaves the visible state unchanged and the
 next tap proposes again. Programmatic publications update the accepted state
 without emitting. A disabled switch, or one without `on_change`, never
 proposes.
+
+Both renderers request `toggle-on` or `toggle-off` once per emitted proposal,
+never on publication. `haptic="none"` suppresses the request. The native
+haptics service honours the app preference and device settings.
 
 ## Native expression
 
