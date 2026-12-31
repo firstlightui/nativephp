@@ -12,6 +12,8 @@ import com.nativephp.mobile.ui.nativerender.NativeUIBridge
 import com.nativephp.mobile.ui.nativerender.NativeUINode
 import com.nativephp.mobile.ui.nativerender.NativeUITree
 import com.nativephp.plugins.native_ui.NativeUITheme
+import java.text.NumberFormat
+import java.util.Locale
 
 data class StepperRendererEvent(val callbackId: Int, val nodeId: Int) {
     val wireName = "PRESS"
@@ -41,9 +43,18 @@ data class StepperRendererConfiguration(
     val accessibilityLabel: String,
     val accessibilityHint: String,
 ) {
-    constructor(node: NativeUINode) : this(
+    constructor(node: NativeUINode, locale: Locale = Locale.getDefault(Locale.Category.FORMAT)) : this(
         nodeId = node.id,
-        displayValue = node.props.getString("display_value"),
+        displayValue = node.run {
+            val raw = props.getString("display_value")
+            val decimals = props.getInt("decimals", -1)
+            val number = if (decimals >= 0) raw.toBigDecimalOrNull() else null
+            val display = if (number == null) raw else NumberFormat.getNumberInstance(locale).apply {
+                minimumFractionDigits = decimals
+                maximumFractionDigits = decimals
+            }.format(number)
+            display + props.getString("suffix")
+        },
         label = node.props.getString("label"),
         helper = node.props.getString("helper"),
         error = node.props.getString("error"),

@@ -31,10 +31,17 @@ struct StepperRendererConfiguration: Equatable {
     let accessibilityLabel: String
     let accessibilityHint: String
 
-    init(node: NativeUINode) {
+    init(node: NativeUINode, locale: Locale = .current) {
         let props = node.props
         nodeID = node.id
-        displayValue = props.getString("display_value")
+        let raw = props.getString("display_value")
+        let decimals = props.getInt("decimals", default: -1)
+        let suffix = props.getString("suffix")
+        if decimals >= 0, let number = Decimal(string: raw, locale: Locale(identifier: "en_US_POSIX")) {
+            displayValue = number.formatted(.number.locale(locale).precision(.fractionLength(decimals))) + suffix
+        } else {
+            displayValue = raw + suffix
+        }
         label = props.getString("label")
         helper = props.getString("helper")
         error = props.getString("error")

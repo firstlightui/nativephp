@@ -59,6 +59,25 @@ it('publishes exact integer semantics and bounded neighbouring values', function
         ]);
 });
 
+it('keeps display options separate from numeric proposals', function () {
+    $registry = new CallbackRegistry;
+    $props = collectFirstlightStepper(stepperAttributes([
+        'value' => 22.0, 'max' => 30, 'step' => 0.5,
+        'decimals' => '1', 'suffix' => '°', '_change' => 'adjust',
+    ]), $registry)['props'];
+
+    expect($props['decimals'])->toBe(1)
+        ->and($props['suffix'])->toBe('°')
+        ->and($props['value'])->toBe(22.0)
+        ->and($registry->resolve($props['on_increment'])['args'])->toBe([22.5]);
+});
+
+it('rejects invalid display options', function (string $key, mixed $value) {
+    collectFirstlightStepper(stepperAttributes([$key => $value]));
+})->with([
+    ['decimals', -1], ['decimals', 16], ['decimals', '1.5'], ['decimals', true], ['suffix', 1],
+])->throws(InvalidArgumentException::class);
+
 it('preserves fractional semantics and exact precomputed callback payloads', function () {
     $registry = new CallbackRegistry;
     $props = collectFirstlightStepper(stepperAttributes([

@@ -56,13 +56,13 @@ final class Stepper extends Element
             }
         }
 
-        foreach (['value', 'min', 'max', 'step'] as $attribute) {
+        foreach (['value', 'min', 'max', 'step', 'decimals'] as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 $this->{$attribute}($attrs[$attribute]);
             }
         }
 
-        foreach (['label', 'helper', 'error'] as $attribute) {
+        foreach (['label', 'helper', 'error', 'suffix'] as $attribute) {
             if (array_key_exists($attribute, $attrs)) {
                 $this->{$attribute}($this->strictString($attribute, $attrs[$attribute]));
             }
@@ -112,6 +112,26 @@ final class Stepper extends Element
     public function step(mixed $value): static
     {
         $this->authoredNumbers['step'] = $this->finiteNumber('step', $value);
+
+        return $this;
+    }
+
+    public function decimals(mixed $value): static
+    {
+        if (is_string($value) && ctype_digit($value)) {
+            $value = (int) $value;
+        }
+        if (! is_int($value) || $value < 0 || $value > 15) {
+            throw new InvalidArgumentException('Stepper `decimals` must be an integer from 0 to 15.');
+        }
+        $this->inputProps['decimals'] = $value;
+
+        return $this;
+    }
+
+    public function suffix(string $value): static
+    {
+        $this->inputProps['suffix'] = $value;
 
         return $this;
     }
@@ -272,6 +292,11 @@ final class Stepper extends Element
 
     private function displayNumber(int|float $value): string
     {
+        // Preserve significant digits for native formatting without crossing the Float bridge.
+        if (isset($this->inputProps['decimals'])) {
+            return json_encode($value, JSON_THROW_ON_ERROR);
+        }
+
         return (string) $value;
     }
 

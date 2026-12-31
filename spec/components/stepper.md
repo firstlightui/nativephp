@@ -44,6 +44,8 @@ accepted state.
 | `min` | Required finite inclusive lower bound. |
 | `max` | Required finite inclusive upper bound; must exceed `min`. |
 | `step` | Optional finite positive spacing from `min`; defaults to integer `1`. |
+| `decimals` | Optional integer or ASCII digit string from 0 to 15. PHP publishes an integer count of fixed fractional digits. |
+| `suffix` | Optional literal string appended after formatting, with no automatic spacing. |
 | `label` | Visible field label and accessibility-name fallback. |
 | `helper` | Supporting guidance. |
 | `error` | Accessible validation feedback that replaces helper visually. |
@@ -59,7 +61,7 @@ escape prop.
 
 ## Exact number and grid rules
 
-Authored numbers are strict: numeric strings, booleans, null, arrays, NaN,
+Authored grid numbers are strict: numeric strings, booleans, null, arrays, NaN,
 infinities, native Float overflow, and nonzero native Float underflow fail
 before publication. Firstlight does not parse, clamp, round, or truncate public
 values. `min` must be less than `max`, `step` must be positive, and `value`
@@ -79,6 +81,12 @@ instead of passing it through a lossy 16-bit or 32-bit native value bridge.
 PHP publishes `display_value`, `can_decrement`, `can_increment`, and bounded
 `decrement_value` and `increment_value` props. A boundary proposal equals the
 accepted boundary but its corresponding action is disabled.
+
+Without `decimals`, both renderers use the original PHP display string. With
+`decimals`, PHP sends the number as decimal text in `display_value` to avoid
+native Float precision loss. Both platforms format it in the device locale,
+then append any `suffix` in either mode. The visible and accessible values
+share this text. Neither option affects numeric kind, bounds or callbacks.
 
 ## Events and reconciliation
 

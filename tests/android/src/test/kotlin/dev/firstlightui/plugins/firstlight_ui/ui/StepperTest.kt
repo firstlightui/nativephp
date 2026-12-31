@@ -28,6 +28,7 @@ import com.nativephp.mobile.ui.nativerender.GenericProps
 import com.nativephp.mobile.ui.nativerender.NativeUINode
 import com.nativephp.mobile.ui.nativerender.NativeUITree
 import com.nativephp.plugins.native_ui.NativeUITheme
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -44,6 +45,20 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.platform.LocalDensity
 
 class StepperRendererContractTest {
+    @Test fun `fixed decimals and suffix follow accepted value`() {
+        val initial = stepperNode("22", decimals = 1, suffix = "°")
+        val state = StepperRendererState(StepperRendererConfiguration(initial, Locale.US))
+        assertEquals("22.0°", state.configuration.displayValue)
+        assertEquals(StepperRendererEvent(42, 7), state.increment())
+        assertEquals("22.0°", state.configuration.displayValue)
+        val accepted = stepperNode("22.5", decimals = 1, suffix = "°")
+        state.serverPublished(StepperRendererConfiguration(accepted, Locale.US))
+        assertEquals("22.5°", state.configuration.displayValue)
+        assertEquals("22,5°", StepperRendererConfiguration(accepted, Locale.GERMANY).displayValue)
+        assertEquals("4", StepperRendererConfiguration(stepperNode("3.8", decimals = 0), Locale.US).displayValue)
+        assertEquals("1,250 kg", StepperRendererConfiguration(stepperNode("1,250", suffix = " kg")).displayValue)
+    }
+
     @Test fun `configuration decodes accepted display and metadata`() {
         val configuration = StepperRendererConfiguration(stepperNode())
 
@@ -245,6 +260,8 @@ private fun stepperScreenshotContent(
 
 private fun stepperNode(
     displayValue: String = "5",
+    decimals: Int = -1,
+    suffix: String = "",
     label: String = "Quantity",
     disabled: Boolean = false,
     canDecrement: Boolean = true,
@@ -257,6 +274,8 @@ private fun stepperNode(
     props = GenericProps(
         mapOf(
             "display_value" to displayValue,
+            "decimals" to decimals,
+            "suffix" to suffix,
             "label" to label,
             "helper" to "Adjust one at a time",
             "error" to error,

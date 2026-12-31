@@ -7,6 +7,21 @@ import XCTest
 
 @MainActor
 final class StepperRendererContractTests: XCTestCase {
+    func testFixedDecimalsAndSuffixFollowAcceptedValue() {
+        let english = Locale(identifier: "en_AU")
+        let initial = makeStepperNode(displayValue: "22", decimals: 1, suffix: "°")
+        var state = StepperRendererState(configuration: StepperRendererConfiguration(node: initial, locale: english))
+        XCTAssertEqual(state.configuration.displayValue, "22.0°")
+        XCTAssertEqual(state.increment(), .press(callbackId: 42, nodeId: 7))
+        XCTAssertEqual(state.configuration.displayValue, "22.0°")
+        let accepted = makeStepperNode(displayValue: "22.5", decimals: 1, suffix: "°")
+        state.serverPublished(StepperRendererConfiguration(node: accepted, locale: english))
+        XCTAssertEqual(state.configuration.displayValue, "22.5°")
+        XCTAssertEqual(StepperRendererConfiguration(node: accepted, locale: Locale(identifier: "de_DE")).displayValue, "22,5°")
+        XCTAssertEqual(StepperRendererConfiguration(node: makeStepperNode(displayValue: "3.8", decimals: 0)).displayValue, "4")
+        XCTAssertEqual(StepperRendererConfiguration(node: makeStepperNode(displayValue: "1,250", suffix: " kg")).displayValue, "1,250 kg")
+    }
+
     func testConfigurationDecodesAcceptedDisplayAndCompleteMetadata() {
         let configuration = StepperRendererConfiguration(node: makeStepperNode())
 
@@ -140,6 +155,8 @@ final class StepperControlSnapshotTests: XCTestCase {
 
 fileprivate func makeStepperNode(
     displayValue: String = "5",
+    decimals: Int = -1,
+    suffix: String = "",
     disabled: Bool = false,
     canDecrement: Bool = true,
     canIncrement: Bool = true,
@@ -154,6 +171,8 @@ fileprivate func makeStepperNode(
         style: nil,
         props: GenericProps([
             "display_value": displayValue,
+            "decimals": decimals,
+            "suffix": suffix,
             "label": "Quantity",
             "helper": "Adjust one at a time",
             "error": error,

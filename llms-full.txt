@@ -10762,7 +10762,7 @@ control continues showing the accepted value until PHP publishes again.
 />
 ```
 
-Use Blade's `:` binding for numbers. Literal HTML attributes such as `min="0"`
+Use Blade's `:` binding for `value`, `min`, `max`, and `step`. Literal HTML attributes such as `min="0"`
 are strings and are rejected deliberately.
 
 ## Props
@@ -10773,6 +10773,8 @@ are strings and are rejected deliberately.
 | `min` | finite `int|float` | Required inclusive lower bound. |
 | `max` | finite `int|float` | Required inclusive upper bound. |
 | `step` | finite positive `int|float` | Grid spacing from `min`; defaults to integer `1`. |
+| `decimals` | integer or digit string, 0 to 15 | Show exactly this many fractional digits using the device locale. Omit to keep the original PHP display. |
+| `suffix` | `string` | Append a literal unit, including any spacing, such as `°` or ` kg`. Defaults to no suffix. |
 | `label` | `string` | Visible field label and accessible-name fallback. |
 | `helper` | `string` | Supporting guidance below the control. |
 | `error` | `string` | Validation feedback that replaces helper text. |
@@ -10788,11 +10790,28 @@ Numeric strings, booleans, null, non-finite values, native Float overflow,
 off-grid values, and grids larger than the signed 32-bit interval limit are
 rejected. Values are never clamped or coerced.
 
+## Display a temperature
+
+```blade
+<firstlight:stepper
+    native:model="temperature"
+    :min="16" :max="30" :step="0.5"
+    decimals="1" suffix="°"
+    label="Temperature"
+/>
+```
+
+With `public float $temperature = 22.0;`, an English device shows `22.0°`,
+then `22.5°` once PHP accepts the increment. A German device shows `22,5°`.
+VoiceOver and TalkBack receive the same formatted value. Neither option changes
+the model, step grid or callback arguments. Choose enough digits to distinguish
+adjacent steps: `decimals="0"` rounds the display to whole numbers.
+
 ## Exact PHP number types
 
 Stepper preserves intentional PHP number kinds. If `value`, `min`, `max`, and
 `step` are all integers, proposals are integers. If any one is a float, all
-numeric tree props and proposals are floats, even an integral value such as
+grid values and proposals are floats, even an integral value such as
 `5.0`. An omitted step defaults to integer `1` for an otherwise integer model.
 
 ```php
