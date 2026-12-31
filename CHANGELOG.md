@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta7 - 2026-12-31
+
+Run `php artisan native:install --force` and rebuild both native apps after updating.
+
+### Added
+
+- Set `decimals="1" suffix="°"` on a [Stepper](https://firstlightui.dev/docs/components/stepper) to show `22.0°` then `22.5°` in English on iOS and Android. Fixed decimals follow the device locale. Both options affect only the display and accessible value, leaving numeric callbacks unchanged.
+
+### Fixed
+
+- [Switch](https://firstlightui.dev/docs/components/switch) on iOS now requests selection feedback once when it sends a user change to PHP. Programmatic updates stay silent. `haptic="none"` and app and device settings still apply.
+
 ## 1.4.0-beta6 - 2026-12-30
 
 ### Added
