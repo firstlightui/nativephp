@@ -86,6 +86,7 @@ recipes run inside.
 ## Components
 
 - [Activity Indicator](components/activity-indicator.md) — Communicate indeterminate native activity with semantic sizes and one polite appearance announcement.
+- [Skeleton](components/skeleton.md) — Reserve space for loading text with pulsing or static lines.
 - [Button](components/button.md) — Look up labelled actions, semantic variants, loading and disabled states, accessibility, and adapter behaviour.
 - [Callout](components/callout.md) — Present persistent semantic messages with one optional labelled action.
 - [Transient Feedback](components/transient-feedback.md) — Publish queued app-level outcomes with semantic tones, optional actions, and automatic or held lifetime.

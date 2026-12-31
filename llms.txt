@@ -74,6 +74,7 @@ every control the way they reach the platform's own apps.
 ## Components
 
 - [Activity Indicator](https://firstlightui.dev/docs/components/activity-indicator): Indeterminate native activity, semantic sizes, conditional presence, accessibility announcements, validation, and platform behaviour.
+- [Skeleton](https://firstlightui.dev/docs/components/skeleton): Reserve space for loading text with one to six native placeholder lines that pulse by default and respect reduced motion.
 - [Button](https://firstlightui.dev/docs/components/button): Public API, variants, states, accessibility, adapter behaviour, compatibility, and visual evidence for Firstlight Button.
 - [Callout](https://firstlightui.dev/docs/components/callout): Persistent semantic messages, tones, optional actions, accessibility, validation, and native platform behaviour.
 - [Transient Feedback](https://firstlightui.dev/docs/components/transient-feedback): Publish queued app-level outcomes with semantic tones, optional actions, automatic or held lifetime, and Laravel application events.

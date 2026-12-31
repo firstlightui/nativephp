@@ -20,6 +20,16 @@
                 "android-dark": "docs/screenshots/activity-indicator/android-dark.png"
             }
         },
+        "skeleton": {
+            "route": "/captures/skeleton",
+            "test": "php artisan test tests/Feature/ShowcaseNavigationTest.php --filter skeleton",
+            "outputs": {
+                "ios-light": "docs/screenshots/skeleton/ios-light.png",
+                "ios-dark": "docs/screenshots/skeleton/ios-dark.png",
+                "android-light": "docs/screenshots/skeleton/android-light.png",
+                "android-dark": "docs/screenshots/skeleton/android-dark.png"
+            }
+        },
         "badge": {
             "route": "/captures/badge",
             "test": "php artisan test tests/Feature/BadgeCaptureTest.php",

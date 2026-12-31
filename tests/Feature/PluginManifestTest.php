@@ -196,6 +196,14 @@ it('registers the production component catalogue with canonical renderers', func
             'self_closing' => true,
         ],
         [
+            'type' => 'firstlight.skeleton',
+            'element' => 'FirstlightUI\\Elements\\Skeleton',
+            'blade' => 'FirstlightUI\\Components\\Skeleton',
+            'android_renderer' => 'dev.firstlightui.plugins.firstlight_ui.ui.SkeletonRenderer',
+            'ios_renderer' => 'SkeletonRenderer',
+            'self_closing' => true,
+        ],
+        [
             'type' => 'firstlight.text-field',
             'element' => 'FirstlightUI\\Elements\\TextField',
             'blade' => 'FirstlightUI\\Components\\TextField',
