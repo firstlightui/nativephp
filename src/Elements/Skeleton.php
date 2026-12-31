@@ -30,11 +30,13 @@ final class Skeleton extends Element
             }
         }
 
-        $label = $attrs['a11y-label'] ?? $attrs['a11yLabel'] ?? null;
-        if (! is_string($label)) {
-            throw new InvalidArgumentException('Firstlight Skeleton requires a non-empty `a11y-label`.');
+        if (array_key_exists('a11y-label', $attrs) || array_key_exists('a11yLabel', $attrs)) {
+            $label = $attrs['a11y-label'] ?? $attrs['a11yLabel'] ?? null;
+            if (! is_string($label) || trim($label) === '') {
+                throw new InvalidArgumentException('Firstlight Skeleton requires a non-empty `a11y-label`.');
+            }
+            $this->a11yLabel($label);
         }
-        $this->a11yLabel($label);
 
         if (array_key_exists('lines', $attrs)) {
             $lines = $attrs['lines'];

@@ -44,7 +44,7 @@ In Showcase, `Blade::render()` with the native precompiler active produced `firs
 | --- | --- | --- |
 | I. SuperNative | PASS | `nativephp.json` maps `firstlight.skeleton` to the EDGE element and both Skeleton renderers. Native phase and transition APIs run the pulse without PHP frames. |
 | II. API | PASS | `src/Components/Skeleton.php` and `src/Elements/Skeleton.php` expose a self-closing tag, `lines`, `animated` and a required label. No icons. |
-| III. State | PASS | `src/Elements/Skeleton.php` checks Blade attributes and fluent state before serialization. `tests/Feature/SkeletonElementTest.php` passed 25 tests with 53 assertions. No selection or text buffer applies. |
+| III. State | PASS | `src/Elements/Skeleton.php` checks Blade attributes and fluent state before serialization. `tests/Feature/SkeletonElementTest.php` passed 26 tests with 57 assertions, including layout classes before and after the required label. |
 | IV. Platform parity | PASS | Both `SkeletonRenderer` implementations read the same props. Both Showcase builds render one, three and six lines. No action is needed for these examples. |
 | V. Native expression | PASS | `SkeletonControl.swift` uses SwiftUI phase animation and `SkeletonControl.kt` uses a Compose reversing transition and Material shapes. Motion samples show a fade without layout shifts, with the six-line comparison still. |
 | VI. Accessibility | BLOCKED | iPhone simulator exposed three named regions and four identical content crops under Reduce Motion. `SkeletonSnapshotTests.swift` checks larger Dynamic Type. `SkeletonTest.kt` checks a named node without a click action. Spoken output, live Android motion settings and the device matrix below remain unverified. |
@@ -58,7 +58,7 @@ Article XII does not apply. No constitutional amendment is proposed.
 
 ## Development evidence
 
-- `composer test -- --colors=never`: 1,877 passed, nine skipped, one ListContainer deprecation. `tests/android/gradlew -p tests/android --no-daemon --max-workers=1 testDebugUnitTest` passed. These suites passed separately after three Transient Feedback checks failed and the Gradle daemon exited during a concurrent run.
+- After incorporating beta9 and correcting fluent layout, `composer test -- --colors=never` passed 1,878 tests with nine skips and one ListContainer deprecation. The focused Showcase tests and plugin validation passed again. `tests/android/gradlew -p tests/android --no-daemon --max-workers=1 testDebugUnitTest` passed on the unchanged Android sources.
 - Showcase used a fresh Composer path install. Its installed `Skeleton.php` matched the corrected source byte for byte. The consumer PHP tests and plugin validation below ran again after the fix. The iOS suite, native host builds and approved captures predate this PHP-only fix. Neither renderer changed.
 - `bin/typecheck-ios --active` and `xcodebuild` build-for-testing followed by test-without-building for `FirstlightIOSControls` on iPhone 17 Pro, iOS 27.0: 404 executed, nine skipped, zero failures.
 - Showcase: `php artisan test` passed 379 tests, including the suite containing `ShowcaseNavigationTest.php`; the focused Skeleton run passed two tests. `php artisan native:plugin:validate ../nativephp` passed. Both `native:build --simulated` on iOS and `native:run android --build=release --no-tty --fresh` used local package overrides verified in the bundle. The stock Showcase lock pins beta4 and does not supply Skeleton.

@@ -10,6 +10,16 @@ it('publishes one named pulsing text placeholder by default', function () {
         ->and($tree['props'])->toBe(['a11y_label' => 'Loading notes', 'lines' => 3, 'animated' => true]);
 });
 
+it('accepts layout classes before or after the accessibility label', function () {
+    foreach ([
+        Skeleton::make()->class('w-full')->a11yLabel('Loading'),
+        Skeleton::make()->a11yLabel('Loading')->class('w-full'),
+    ] as $element) {
+        $tree = $element->toArray(new CallbackRegistry);
+        expect($tree['layout']['width'])->toBe('fill')->and($tree['props']['a11y_label'])->toBe('Loading');
+    }
+});
+
 it('accepts a static single line from Blade and six lines from PHP', function () {
     $element = Skeleton::make();
     $element->applyAttributes(['a11y-label' => 'Loading title', 'lines' => '1', 'animated' => false]);
