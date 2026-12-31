@@ -11,6 +11,7 @@ struct ListItemSwipeAction: Decodable, Equatable {
     let icon: String
     let icon_variant: String
     let role: String
+    let full_swipe: Bool?
 
     static func decode(_ json: String) -> [Self] {
         guard let data = json.data(using: .utf8),
@@ -99,6 +100,16 @@ struct ListItemRendererConfiguration: Equatable {
 
     var isEnabled: Bool {
         !disabled && callbackID != 0
+    }
+
+    static let fullSwipeFraction: CGFloat = 0.75
+
+    // Use actual travel, never predicted velocity or the hint's displacement.
+    func fullSwipeCallback(distance: CGFloat, width: CGFloat) -> Int? {
+        guard isEnabled, width > 0, abs(distance) >= width * Self.fullSwipeFraction,
+              let first = (distance > 0 ? leadingActions : trailingActions).first,
+              first.full_swipe == true else { return nil }
+        return first.cb
     }
 
     var hintActions: [(edge: HorizontalEdge, action: ListItemSwipeAction)] {

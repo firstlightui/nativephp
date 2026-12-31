@@ -245,8 +245,14 @@ final class ListItem extends Element
     /** @param array<array-key, mixed> $actions */
     private function setSwipeActions(string $edge, array $actions): static
     {
-        foreach ($actions as $action) {
-            $this->validateActionDescriptor($action, "{$edge}-actions", 'swipe action');
+        foreach (array_values($actions) as $index => $action) {
+            $this->validateActionDescriptor($action, "{$edge}-actions", 'swipe action', ['fullSwipe']);
+            if (array_key_exists('fullSwipe', $action) && ! is_bool($action['fullSwipe'])) {
+                throw new InvalidArgumentException('List Item action `fullSwipe` must be a boolean.');
+            }
+            if ($index !== 0 && ($action['fullSwipe'] ?? false)) {
+                throw new InvalidArgumentException('Only the first action on each edge can enable `fullSwipe`.');
+            }
         }
 
         $this->swipeActions[$edge] = array_values($actions);
@@ -595,6 +601,7 @@ final class ListItem extends Element
                     'icon' => $icon['icon'] ?? '',
                     'icon_variant' => $icon['variant'] ?? '',
                     'role' => $action['role'] ?? '',
+                    ...(($action['fullSwipe'] ?? false) ? ['full_swipe' => true] : []),
                 ];
             }
 

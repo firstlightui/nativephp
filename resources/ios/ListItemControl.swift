@@ -45,6 +45,7 @@ struct FirstlightListItemControl: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hintActive = false
+    @State private var reveal: CGFloat = 0
 
     private var stackedStatus: Bool {
         configuration.trailingType == .status && dynamicTypeSize.isAccessibilitySize
@@ -55,7 +56,10 @@ struct FirstlightListItemControl: View {
     let minimumTarget: CGFloat = 44
 
     var body: some View {
-        Button(action: onPress) {
+        Button {
+            if reveal == 0 { onPress() }
+            else { withAnimation(reduceMotion ? nil : .snappy) { reveal = 0 } }
+        } label: {
             HStack(spacing: 16) {
                 leadingContent
 
@@ -109,34 +113,7 @@ struct FirstlightListItemControl: View {
                 onAction(callbackID)
             }
         ))
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            actionButtons(configuration.leadingActions)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            actionButtons(configuration.trailingActions)
-        }
-    }
-
-    @ViewBuilder
-    private func actionButtons(_ actions: [ListItemSwipeAction]) -> some View {
-        if configuration.isEnabled {
-            ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                // A SwiftUI destructive-role swipe button can dismiss the row
-                // optimistically. Only PHP may remove it (possibly after confirmation).
-                Button {
-                    guard configuration.actionEvent(callbackID: action.cb) != nil else { return }
-                    onAction(action.cb)
-                } label: {
-                    if action.icon.isEmpty {
-                        Text(action.label)
-                    } else {
-                        Label { Text(action.label) } icon: { NativeIcon.image(action.icon) }
-                    }
-                }
-                .tint(action.role == "destructive" ? tokens.destructive : tokens.primary)
-                .accessibilityLabel(Text(action.label))
-            }
-        }
+        .modifier(ListItemDrawer(configuration: configuration, tokens: tokens, reveal: $reveal, onAction: onAction))
     }
 
     @ViewBuilder
@@ -228,8 +205,167 @@ struct FirstlightListItemControl: View {
     }
 }
 
-// SwiftUI doesn't expose the system drawer's position. Slide only the button
-// label, keeping the real hit target and swipe actions in place.
+private struct SwipeLabel: View {
+    let action: ListItemSwipeAction
+    let tokens: NativeUITokens
+    var collapse: CGFloat = 0
+
+    var body: some View {
+        let destructive = action.role == "destructive"
+        HStack(spacing: 4) {
+            if !action.icon.isEmpty { NativeIcon.image(action.icon) }
+            Text(action.label)
+        }
+        .font(.subheadline.weight(.medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .padding(.horizontal, 5)
+        .frame(maxWidth: .infinity)
+        .frame(height: 44)
+        .opacity(max(0, 1 - 6 * collapse))
+        .foregroundStyle(destructive ? tokens.onDestructive : tokens.onPrimary)
+        .background(destructive ? tokens.destructive : tokens.primary, in: RoundedRectangle(cornerRadius: 13))
+    }
+}
+
+private struct ListItemDrawer: ViewModifier {
+    let configuration: ListItemRendererConfiguration
+    let tokens: NativeUITokens
+    @Binding var reveal: CGFloat
+    let onAction: (Int) -> Void
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = 0
+    @State private var origin: CGFloat?
+
+    private var sign: CGFloat { direction == .rightToLeft ? -1 : 1 }
+    private var actions: [ListItemSwipeAction] {
+        reveal > 0 ? configuration.leadingActions : configuration.trailingActions
+    }
+
+    private func restingWidth(_ count: Int) -> CGFloat {
+        min(max(0, width - 44), CGFloat(count) * 88 + 8, width * 0.68)
+    }
+
+    func body(content: Content) -> some View {
+        let available = configuration.leadingActions + configuration.trailingActions
+        if configuration.isEnabled && !available.isEmpty {
+            content
+                .accessibilityActions {
+                    ForEach(Array(available.enumerated()), id: \.offset) { _, action in
+                        Button(action.label) { perform(action.cb) }
+                    }
+                }
+                .offset(x: sign * reveal)
+                .gesture(RowPan(onPan: pan))
+                .overlay(alignment: reveal > 0 ? .leading : .trailing) {
+                    if reveal != 0 {
+                        buttons
+                            .allowsHitTesting(origin == nil)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .clipped()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0; reset() }
+                .onChange(of: configuration) { _, _ in reset() }
+                .onDisappear { reset() }
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        let count = CGFloat(max(1, actions.count))
+        let rest = restingWidth(actions.count)
+        let slot = max(52, (rest - 8) / count)
+        let distance = abs(reveal)
+        // As the first action stretches, tuck its neighbours underneath it.
+        let progress = min(1, max(0, distance - rest) / max(1, width * ListItemRendererConfiguration.fullSwipeFraction - rest))
+        let expansion = max(0, distance - rest) + progress * (rest - 8 - slot)
+        let edge: Alignment = reveal > 0 ? .leading : .trailing
+        let items = Array(actions.enumerated())
+        let strip = HStack(spacing: 8 * (1 - progress)) {
+            ForEach(reveal > 0 ? items : items.reversed(), id: \.offset) { index, action in
+                Button { perform(action.cb) } label: {
+                    SwipeLabel(action: action, tokens: tokens, collapse: index == 0 ? 0 : progress)
+                        .frame(width: index == 0 ? max(44, slot - 8 + expansion) : slot - 8)
+                }
+                .buttonStyle(.plain)
+                .frame(width: index == 0 ? nil : (slot - 8) * (1 - progress))
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .opacity(index == 0 ? 1 : 1 - progress)
+            }
+        }.padding(.horizontal, 8)
+        if slot * count + 8 > rest + 0.5 && origin == nil {
+            ScrollView(.horizontal) { strip }.defaultScrollAnchor(reveal > 0 ? .leading : .trailing)
+                .frame(width: distance, height: 44)
+        } else {
+            strip.fixedSize().frame(width: distance, alignment: edge).clipped().contentShape(Rectangle())
+        }
+    }
+
+    private func reset() {
+        origin = nil
+        reveal = 0
+    }
+
+    private func perform(_ callback: Int) {
+        guard configuration.actionEvent(callbackID: callback) != nil else { return }
+        reset()
+        onAction(callback)
+    }
+
+    private func pan(_ state: UIGestureRecognizer.State, translation: CGFloat) {
+        if state == .began { origin = reveal }
+        guard let start = origin else { return }
+        let raw = start + translation * sign
+        let distance = start > 0 ? max(0, raw) : start < 0 ? min(0, raw) : raw
+        let side = distance > 0 ? configuration.leadingActions : configuration.trailingActions
+        let rest = restingWidth(side.count)
+        let limit = side.first?.full_swipe == true ? width : rest
+        reveal = side.isEmpty ? 0 : min(limit, max(-limit, distance))
+        if state == .ended {
+            origin = nil
+            if let callback = configuration.fullSwipeCallback(distance: reveal, width: width) {
+                perform(callback)
+            } else {
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    reveal = abs(reveal) < min(48, rest / 2) ? 0 : (reveal > 0 ? rest : -rest)
+                }
+            }
+        } else if state == .cancelled || state == .failed {
+            reset()
+        }
+    }
+}
+
+// Reject vertical drags before recognition so List keeps its scroll gesture.
+private struct RowPan: UIGestureRecognizerRepresentable {
+    let onPan: (UIGestureRecognizer.State, CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: nil)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        onPan(recognizer.state, recognizer.translation(in: nil).x)
+    }
+}
+
+// Slide only the label. The hint never enters the interactive drawer's state.
 private struct ListItemSwipeHint: ViewModifier {
     @Binding var active: Bool
     let configuration: ListItemRendererConfiguration
@@ -246,21 +382,11 @@ private struct ListItemSwipeHint: ViewModifier {
                 .onGeometryChange(for: CGFloat.self) { min(64, $0.size.width / 4) } action: { distance = $0 }
                 .overlay(alignment: leading ? .leading : .trailing) {
                     if let action = preview?.action {
-                        let destructive = action.role == "destructive"
-                        Group {
-                            if action.icon.isEmpty {
-                                Text(action.label).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
-                            } else {
-                                NativeIcon.image(action.icon).font(.title3)
-                            }
-                        }
-                        .foregroundStyle(destructive ? tokens.onDestructive : tokens.onPrimary)
-                        .frame(width: distance)
-                        .frame(maxHeight: .infinity)
-                        .background(destructive ? tokens.destructive : tokens.primary)
-                        .offset(x: -displacement)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                        SwipeLabel(action: action, tokens: tokens)
+                            .frame(width: max(0, distance - 8))
+                            .offset(x: -displacement)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 .offset(x: revealed ? displacement : 0)

@@ -176,6 +176,18 @@ final class ListItemSnapshotTests: XCTestCase {
         XCTAssertTrue(labels(makeNode(callbackID: 0, actions: true, iconProps: flag)).isEmpty)
     }
 
+    func testFullSwipeOnlyRunsTheOptedInFirstActionAtReleaseDistance() {
+        let props = ["firstlight_leading_actions_json": """
+            [{"cb":51,"label":"Archive","icon":"","icon_variant":"","role":"","full_swipe":true}]
+            """]
+        let row = ListItemRendererConfiguration(node: makeNode(actions: true, iconProps: props))
+        XCTAssertNil(row.fullSwipeCallback(distance: 150, width: 400))
+        XCTAssertEqual(row.fullSwipeCallback(distance: 340, width: 400), 51)
+        XCTAssertNil(row.fullSwipeCallback(distance: -340, width: 400))
+        let disabled = ListItemRendererConfiguration(node: makeNode(disabled: true, actions: true, iconProps: props))
+        XCTAssertNil(disabled.fullSwipeCallback(distance: 340, width: 400))
+    }
+
     func testSwipeActionsDispatchOnlyPublishedEnabledCallbacks() {
         let configuration = ListItemRendererConfiguration(node: makeNode(actions: true))
         XCTAssertEqual(configuration.leadingActions.map(\.label), ["Archive"])

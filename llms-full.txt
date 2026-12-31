@@ -9406,7 +9406,7 @@ Put swipe-enabled rows inside `firstlight:list`, directly or in a
         headline="Message"
         @press="openMessage(42)"
         :leading-actions="[
-            ['method' => 'archive(42)', 'label' => 'Archive', 'icon' => 'archive'],
+            ['method' => 'archive(42)', 'label' => 'Archive', 'icon' => 'archive', 'fullSwipe' => true],
         ]"
         :trailing-actions="[
             ['method' => 'requestDestroy(42)', 'label' => 'Delete', 'role' => 'destructive'],
@@ -9418,17 +9418,24 @@ Put swipe-enabled rows inside `firstlight:list`, directly or in a
 
 Each descriptor requires a non-empty `method` callback expression and visible
 `label`. Optional fields are `icon` (shared fallback), `ios` (`IosSymbol|string`),
-`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean), and `role` (empty or `destructive`). Icon
+`android` (`AndroidSymbol|string`), `confirmationHaptic` (nullable boolean),
+`fullSwipe` (boolean, defaults to `false`) and `role` (empty or `destructive`). Icon
 overrides require a shared `icon`. Labels also name the accessibility actions.
 Empty arrays mean no actions on that edge. `leadingActions` / `trailingActions`
 attribute aliases and fluent `->leadingActions([...])` / `->trailingActions([...])`
 are supported.
 
 The first action is nearest its originating edge. Leading and trailing follow
-the reading direction, including RTL. Swipe to reveal, then tap a button:
-**full swipes never execute actions**. The ordinary `@press` remains independent.
-On Android, tapping an exposed foreground row closes its drawer; tap the closed
-row to invoke `@press`.
+the reading direction, including RTL. By default, swipe to reveal, then tap a
+button. Tap the exposed row to close the drawer. Tap the closed row for `@press`.
+
+On iOS, set `'fullSwipe' => true` on the first action of either edge to let
+it stretch as you drag past the other buttons. Release at three quarters of
+the row width or farther to run that action once. Pull back before releasing
+to avoid activation. In the example, a full swipe can archive the message,
+but Delete and Flag still require a tap. Only the first action on each edge
+can opt in. If you filter out Archive, its replacement does not inherit the
+opt-in. Android keeps reveal-and-tap. Keep `fullSwipe` out of context menus.
 
 To teach the gesture, add `:swipe-hint="$loop->first && $showHint"` to a
 swipe-enabled row in a Blade loop, or call `->swipeHint($showHint)` in PHP.
@@ -9443,10 +9450,10 @@ destructive styling; PHP decides whether to confirm, authorize, and delete.
 Connect a Delete action to the [destructive-list helper](../how-to/destroy-list-items.md)
 using a stable domain key rather than a list position. Publishing updated
 actions or disabling the row replaces native action availability without
-emitting an event. Android also closes the drawer when row configuration changes.
+emitting an event. Changing the row configuration closes the drawer.
 
 Action colours come from the native theme's primary/destructive token pairs.
-Per-action tint, enabled flags, full-swipe options, and the legacy
+Per-action tint, enabled flags and the legacy
 `on-swipe-delete` shortcut are not supported. Omit unavailable actions or disable
 the entire row, and always authorize sensitive operations in PHP.
 
@@ -9520,9 +9527,8 @@ emit a press.
 
 A disabled row retains its visible content, uses native disabled appearance,
 exposes disabled accessibility semantics, and emits neither `@press` nor swipe
-action callbacks. New swipes and screen-reader actions are unavailable. On iOS,
-an already-open system drawer can remain visible until dismissed, but tapping
-its retained buttons emits no callback. Android closes the drawer immediately.
+action callbacks. Disabling a row closes its drawer and makes swipes and
+screen-reader actions unavailable.
 The `disabled` value must be a real boolean; strings and integers are rejected.
 
 ## Leading identity and icons

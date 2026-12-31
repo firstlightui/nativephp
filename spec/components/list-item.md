@@ -127,7 +127,7 @@ non-icon arbitrary colours, elevation, typography, and child content.
 
 List Item accepts `leading-actions` / `trailing-actions`, camelCase aliases, and
 fluent `leadingActions(array)` / `trailingActions(array)`. Each action requires
-non-empty string `method` and `label`. Optional keys are `icon`, `ios`, `android`, nullable boolean `confirmationHaptic`,
+non-empty string `method` and `label`. Optional keys are `icon`, `ios`, `android`, nullable boolean `confirmationHaptic`, boolean `fullSwipe`,
 and `role` (empty or `destructive`). Platform icon overrides require a shared
 fallback and use the official IconResolver; Android variant metadata survives
 publication. Unknown keys and malformed descriptors fail before publication.
@@ -135,18 +135,21 @@ publication. Unknown keys and malformed descriptors fail before publication.
 Firstlight registers callback expressions through the standard EDGE registry
 and emits private `firstlight_leading_actions_json` /
 `firstlight_trailing_actions_json` string props containing `cb`, `label`, `icon`,
-`icon_variant`, and `role`. It never emits upstream `leading_actions_json`,
+`icon_variant`, `role` and, only when opted in, `full_swipe: true`. It never emits upstream `leading_actions_json`,
 `trailing_actions_json`, or `on_swipe_delete`: swipe ownership must not be
 duplicated by the delegated List renderer.
 
 Swipe rows belong inside List, including sections. The first action is nearest
-its logical edge on both platforms, including RTL. Actions are reveal-and-tap;
-neither edge supports full-swipe activation. Primary row press stays independent.
+its logical edge on both platforms, including RTL. Actions default to reveal-and-tap.
+Only the first action on each edge can set `fullSwipe` to true. On iOS, the
+opted-in button expands horizontally beyond the resting drawer width. Release
+at or beyond 75% of the row width dispatches its normal callback once. Cancel,
+retract below threshold or omit the opt-in to prevent full-swipe dispatch.
+Android remains reveal-and-tap. Primary row press stays independent.
 The published action callback must still belong to the enabled row before
 dispatch. Programmatic changes never emit actions. Disabled rows expose no
-new swipe buttons or screen-reader actions. An already-open iOS system drawer
-may remain visible until dismissed; retained buttons must dispatch nothing after
-disabling. Android resets reveal state on row configuration changes and uses
+swipe buttons or screen-reader actions. Both platforms reset reveal state
+on row configuration changes and use
 a foreground tap to close an open drawer.
 
 On appearance, an enabled row flagged with `swipe-hint` previews the first
@@ -169,7 +172,7 @@ and the legacy swipe-delete shortcut remain excluded.
 Decision: the context menu is a List Item feature, not a wrapper tag. A
 wrapper around arbitrary content would need a child slot (out of catalogue as
 layout), would conflict with List Item's single accessibility node, and could
-not attach to the iOS List row that owns `swipeActions`. The row already owns
+not attach to the iOS List row that owns the swipe gesture. The row already owns
 its long press, so the menu attaches to it.
 
 List Item accepts `context-menu`, the `contextMenu` alias, and fluent
@@ -237,8 +240,8 @@ nesting a second target inside the row.
   actions paints `surface` while it is dragged open, to cover the actions.
 
 Swipe presentation belongs to the paired List Item controls: SwiftUI
-`swipeActions(allowsFullSwipe: false)` on the row root (also exposing VoiceOver
-actions), and an idiomatic Compose draggable reveal with Material surfaces,
+buttons with a common 44-point height and corner radius, a horizontal UIKit
+pan recognizer and named VoiceOver actions, and a Compose reveal with Material surfaces,
 theme foreground/background pairs, and TalkBack custom actions. The upstream
 List adapter continues to own collection chrome, refresh, and pagination.
 

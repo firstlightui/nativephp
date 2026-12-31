@@ -186,12 +186,12 @@ it('accepts fluent swipe actions and empty edges', function () {
     $registry = new CallbackRegistry;
     $tree = ListItem::make('Message')->onPress('openMessage')
         ->leadingActions([])
-        ->trailingActions([['method' => 'archive(19)', 'label' => 'Archive']])
+        ->trailingActions([['method' => 'archive(19)', 'label' => 'Archive', 'fullSwipe' => true]])
         ->toArray($registry);
 
     expect($tree['props'])->not->toHaveKey('firstlight_leading_actions_json')
         ->and(json_decode($tree['props']['firstlight_trailing_actions_json'], true)[0])->toMatchArray([
-            'label' => 'Archive', 'icon' => '', 'icon_variant' => '', 'role' => '',
+            'label' => 'Archive', 'icon' => '', 'icon_variant' => '', 'role' => '', 'full_swipe' => true,
         ]);
 });
 
@@ -205,6 +205,8 @@ it('rejects malformed or inaccessible swipe actions', function (mixed $actions) 
     'missing label' => [[['method' => 'delete']]],
     'blank label' => [[['method' => 'delete', 'label' => ' ']]],
     'unknown role' => [[['method' => 'delete', 'label' => 'Delete', 'role' => 'cancel']]],
+    'truthy full swipe' => [[['method' => 'delete', 'label' => 'Delete', 'fullSwipe' => 'false']]],
+    'secondary full swipe' => [[['method' => 'edit', 'label' => 'Edit'], ['method' => 'delete', 'label' => 'Delete', 'fullSwipe' => true]]],
     'invalid icon' => [[['method' => 'delete', 'label' => 'Delete', 'icon' => 42]]],
     'override without fallback' => [[['method' => 'delete', 'label' => 'Delete', 'ios' => 'trash']]],
     'unsupported action field' => [[['method' => 'delete', 'label' => 'Delete', 'disabled' => true]]],
