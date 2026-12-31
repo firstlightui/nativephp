@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta9 - 2026-12-31
+
+Run `php artisan native:install --force` and rebuild the iOS app after updating.
+
+### Fixed
+
+- Dragging exposed List Item buttons on iOS no longer navigates back or runs the first action. Start a full swipe from a closed row, or tap a revealed button. Swipe from the screen edge to go back.
+
 ## 1.4.0-beta8 - 2026-12-31
 
 Run `php artisan native:install --force` and rebuild the iOS app after updating.

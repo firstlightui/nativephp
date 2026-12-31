@@ -257,7 +257,6 @@ private struct ListItemDrawer: ViewModifier {
                     }
                 }
                 .offset(x: sign * reveal)
-                .gesture(RowPan(onPan: pan))
                 .overlay(alignment: reveal > 0 ? .leading : .trailing) {
                     if reveal != 0 {
                         buttons
@@ -266,6 +265,8 @@ private struct ListItemDrawer: ViewModifier {
                     }
                 }
                 .clipped()
+                .contentShape(Rectangle())
+                .gesture(RowPan(onPan: pan))
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0; reset() }
                 .onChange(of: configuration) { _, _ in reset() }
                 .onDisappear { reset() }
@@ -322,11 +323,11 @@ private struct ListItemDrawer: ViewModifier {
         let distance = start > 0 ? max(0, raw) : start < 0 ? min(0, raw) : raw
         let side = distance > 0 ? configuration.leadingActions : configuration.trailingActions
         let rest = restingWidth(side.count)
-        let limit = side.first?.full_swipe == true ? width : rest
+        let limit = start == 0 && side.first?.full_swipe == true ? width : rest
         reveal = side.isEmpty ? 0 : min(limit, max(-limit, distance))
         if state == .ended {
             origin = nil
-            if let callback = configuration.fullSwipeCallback(distance: reveal, width: width) {
+            if let callback = configuration.fullSwipeCallback(distance: reveal, width: width, origin: start) {
                 perform(callback)
             } else {
                 withAnimation(reduceMotion ? nil : .snappy) {
@@ -344,10 +345,39 @@ private struct RowPan: UIGestureRecognizerRepresentable {
     let onPan: (UIGestureRecognizer.State, CGFloat) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // Reserve the leading edge even when UIKit handles Back via content pop.
+            guard let navigation = navigationController(of: gesture.view),
+                  navigation.viewControllers.count > 1, let view = navigation.viewIfLoaded else { return true }
+            let x = touch.location(in: view).x
+            let leading = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                ? view.bounds.maxX - x : x - view.bounds.minX
+            return leading > 20
+        }
+
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
             let velocity = pan.velocity(in: nil)
             return abs(velocity.x) > abs(velocity.y)
+        }
+
+        // Let the system edge swipe win, but keep in-row drags ahead of content pop.
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+            other === navigationController(of: gesture.view)?.interactivePopGestureRecognizer
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard #available(iOS 26.0, *) else { return false }
+            return other === navigationController(of: gesture.view)?.interactiveContentPopGestureRecognizer
+        }
+
+        private func navigationController(of view: UIView?) -> UINavigationController? {
+            var responder: UIResponder? = view
+            while let current = responder {
+                if let navigation = current as? UINavigationController { return navigation }
+                responder = current.next
+            }
+            return nil
         }
     }
 

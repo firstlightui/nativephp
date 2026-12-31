@@ -183,6 +183,7 @@ final class ListItemSnapshotTests: XCTestCase {
         let row = ListItemRendererConfiguration(node: makeNode(actions: true, iconProps: props))
         XCTAssertNil(row.fullSwipeCallback(distance: 150, width: 400))
         XCTAssertEqual(row.fullSwipeCallback(distance: 340, width: 400), 51)
+        XCTAssertNil(row.fullSwipeCallback(distance: 340, width: 400, origin: 272))
         XCTAssertNil(row.fullSwipeCallback(distance: -340, width: 400))
         let disabled = ListItemRendererConfiguration(node: makeNode(disabled: true, actions: true, iconProps: props))
         XCTAssertNil(disabled.fullSwipeCallback(distance: 340, width: 400))

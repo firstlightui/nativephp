@@ -104,9 +104,9 @@ struct ListItemRendererConfiguration: Equatable {
 
     static let fullSwipeFraction: CGFloat = 0.75
 
-    // Use actual travel, never predicted velocity or the hint's displacement.
-    func fullSwipeCallback(distance: CGFloat, width: CGFloat) -> Int? {
-        guard isEnabled, width > 0, abs(distance) >= width * Self.fullSwipeFraction,
+    // Only one continuous drag from closed can commit an action.
+    func fullSwipeCallback(distance: CGFloat, width: CGFloat, origin: CGFloat = 0) -> Int? {
+        guard origin == 0, isEnabled, width > 0, abs(distance) >= width * Self.fullSwipeFraction,
               let first = (distance > 0 ? leadingActions : trailingActions).first,
               first.full_swipe == true else { return nil }
         return first.cb
