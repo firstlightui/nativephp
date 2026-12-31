@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta8 - 2026-12-31
+
+Run `php artisan native:install --force` and rebuild the iOS app after updating.
+
+### Added
+
+- Set `'fullSwipe' => true` on the first [List Item](https://firstlightui.dev/docs/components/list-item#swipe-actions) action on either edge to let it stretch and run once on release at 75% of the row width on iOS. Existing callbacks and confirmation flows still apply. Unmarked actions and Android keep reveal-and-tap.
+
+### Fixed
+
+- iOS List Item swipe buttons now share the same rounded shape and 44-point height on short and tall rows.
+
 ## 1.4.0-beta7 - 2026-12-31
 
 Run `php artisan native:install --force` and rebuild both native apps after updating.
