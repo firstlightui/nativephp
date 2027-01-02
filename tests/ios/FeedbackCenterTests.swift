@@ -64,7 +64,18 @@ final class FeedbackCenterTests: XCTestCase {
         let tabs = UITabBarController()
         let documents = UINavigationController(rootViewController: UIViewController())
         tabs.viewControllers = [UIViewController(), documents]
-        window.rootViewController = tabs
+        // During a screen swap, the outgoing stack can still be mounted
+        // underneath the incoming tabs in the root host.
+        let host = UIViewController()
+        let outgoing = UINavigationController(rootViewController: UIViewController())
+        outgoing.setNavigationBarHidden(true, animated: false)
+        window.rootViewController = host
+        for child in [outgoing, tabs] as [UIViewController] {
+            host.addChild(child)
+            child.view.frame = host.view.bounds
+            host.view.addSubview(child.view)
+            child.didMove(toParent: host)
+        }
         window.isHidden = false
         defer { window.isHidden = true }
         let probe = FeedbackNavigationInset.Probe(frame: .zero)

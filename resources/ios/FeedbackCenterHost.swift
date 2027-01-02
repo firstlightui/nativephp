@@ -20,6 +20,14 @@ struct FeedbackNavigationInset: UIViewRepresentable {
         private weak var tabs: UITabBarController?
         private var selection: NSKeyValueObservation?
 
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            // A full-screen viewer detaches the tab host. Let UIKit finish
+            // restoring the selected stack before measuring it again.
+            DispatchQueue.main.async { [weak self] in self?.setNeedsLayout() }
+        }
+
         override func safeAreaInsetsDidChange() {
             super.safeAreaInsetsDidChange()
             setNeedsLayout()
@@ -44,7 +52,7 @@ struct FeedbackNavigationInset: UIViewRepresentable {
                 if let navigation = controller as? UINavigationController {
                     return navigation.navigationBar
                 }
-                for child in controller.children {
+                for child in controller.children.reversed() {
                     if let bar = visibleBar(child) { return bar }
                 }
                 return nil
@@ -128,8 +136,11 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
 
             if top {
                 FeedbackNavigationInset(inset: $navigationInset)
+                    // The tab's stack may have mounted since the last notice.
+                    .id(queue.visible?.feedbackID)
                     .frame(height: 0)
                     .allowsHitTesting(false)
+                    .transition(.identity)
             }
             if let visible = queue.visible, !corner || visible.hold {
                 FirstlightFeedbackCenterControl(

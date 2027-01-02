@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta13 - 2027-01-02
+
+Run `php artisan native:install --force` and rebuild the iOS app after updating.
+
+### Fixed
+
+- On iOS, corner feedback rechecks the active navigation bar when a notice appears or a full-screen viewer closes. The indicator sits over content below the bar, leaving toolbar actions accessible.
+
 ## 1.4.0-beta12 - 2027-01-02
 
 Run `php artisan native:install --force` and rebuild the iOS app after updating.
