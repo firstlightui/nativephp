@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta12 - 2027-01-02
+
+Run `php artisan native:install --force` and rebuild the iOS app after updating.
+
+### Fixed
+
+- On iOS, corner feedback now stays below the selected tab’s navigation bar and clears the status bar when the tab has no navigation bar.
+
 ## 1.4.0-beta11 - 2027-01-02
 
 Run `php artisan native:install --force` and rebuild both native apps after updating.

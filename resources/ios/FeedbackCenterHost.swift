@@ -1,8 +1,8 @@
 import Accessibility
 import SwiftUI
 
-// The registered host wraps NavigationStack, so its own safe area excludes
-// the status bar but doesn't know about the navigation bar inside the stack.
+// The host can start at the window edge or inside its safe area. Measure
+// both the status area and the selected stack's bar relative to the host.
 struct FeedbackNavigationInset: UIViewRepresentable {
     @Binding var inset: CGFloat
 
@@ -17,14 +17,28 @@ struct FeedbackNavigationInset: UIViewRepresentable {
         var report: ((CGFloat) -> Void)?
         private var observations: [NSKeyValueObservation] = []
         private weak var bar: UINavigationBar?
+        private weak var tabs: UITabBarController?
+        private var selection: NSKeyValueObservation?
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            setNeedsLayout()
+        }
 
         override func layoutSubviews() {
             super.layoutSubviews()
             guard let window else { return }
+            let invalidate: @Sendable () -> Void = { [weak self] in
+                MainActor.assumeIsolated { self?.setNeedsLayout() }
+            }
             func visibleBar(_ controller: UIViewController?) -> UINavigationBar? {
                 guard let controller, let view = controller.viewIfLoaded,
                       view.window === window, !view.isHidden else { return nil }
                 if let tabs = controller as? UITabBarController {
+                    if self.tabs !== tabs {
+                        self.tabs = tabs
+                        selection = tabs.observe(\.selectedIndex) { _, _ in invalidate() }
+                    }
                     return visibleBar(tabs.selectedViewController)
                 }
                 if let navigation = controller as? UINavigationController {
@@ -42,9 +56,6 @@ struct FeedbackNavigationInset: UIViewRepresentable {
                 if let current {
                     // UIKit changes bar geometry on the main thread, including
                     // large-title collapse without a new PHP publication.
-                    let invalidate: @Sendable () -> Void = { [weak self] in
-                        MainActor.assumeIsolated { self?.setNeedsLayout() }
-                    }
                     observations = [
                         current.observe(\.bounds) { _, _ in invalidate() },
                         current.observe(\.center) { _, _ in invalidate() },
@@ -53,7 +64,8 @@ struct FeedbackNavigationInset: UIViewRepresentable {
                 }
             }
             let bottom = current.flatMap { $0.isHidden ? nil : $0.convert($0.bounds, to: self).maxY } ?? 0
-            DispatchQueue.main.async { [weak self] in self?.report?(max(0, bottom)) }
+            let safeTop = window.convert(window.bounds.inset(by: window.safeAreaInsets), to: self).minY
+            DispatchQueue.main.async { [weak self] in self?.report?(max(0, safeTop, bottom)) }
         }
     }
 }

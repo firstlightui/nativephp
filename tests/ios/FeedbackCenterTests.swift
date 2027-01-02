@@ -39,19 +39,49 @@ final class FeedbackCenterTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        let probe = FeedbackNavigationInset.Probe(frame: CGRect(x: 0, y: 10, width: 390, height: 0))
+        let safeTop = window.safeAreaInsets.top
+        let probe = FeedbackNavigationInset.Probe(frame: CGRect(x: 0, y: safeTop, width: 390, height: 0))
         var inset: CGFloat?
         probe.report = { inset = $0 }
         window.addSubview(probe)
         probe.setNeedsLayout()
         probe.layoutIfNeeded()
         await Task.yield()
-        XCTAssertEqual(inset, navigation.navigationBar.frame.maxY - 10)
+        XCTAssertEqual(inset, navigation.navigationBar.frame.maxY - safeTop)
 
         navigation.setNavigationBarHidden(true, animated: false)
         window.layoutIfNeeded()
         await Task.yield()
         XCTAssertEqual(inset, 0)
+    }
+
+    @MainActor
+    func testEdgeToEdgeFeedbackFollowsSelectedTabAndStatusBar() async {
+        final class Window: UIWindow {
+            override var safeAreaInsets: UIEdgeInsets { .init(top: 62, left: 0, bottom: 34, right: 0) }
+        }
+        let window = Window(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let tabs = UITabBarController()
+        let documents = UINavigationController(rootViewController: UIViewController())
+        tabs.viewControllers = [UIViewController(), documents]
+        window.rootViewController = tabs
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let probe = FeedbackNavigationInset.Probe(frame: .zero)
+        var inset: CGFloat?
+        probe.report = { inset = $0 }
+        window.addSubview(probe)
+        probe.setNeedsLayout()
+        window.layoutIfNeeded()
+        await Task.yield()
+        XCTAssertEqual(inset, 62)
+
+        tabs.selectedIndex = 1
+        window.layoutIfNeeded()
+        await Task.yield()
+        let bar = documents.navigationBar
+        XCTAssertEqual(inset, bar.convert(bar.bounds, to: window).maxY)
+        XCTAssertGreaterThan(inset ?? 0, 62)
     }
 
     func testReconcilePreservesFIFOAndRefreshesCallbacksWithoutRestarting() {
