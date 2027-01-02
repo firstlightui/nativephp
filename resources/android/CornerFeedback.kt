@@ -70,7 +70,10 @@ internal fun CornerFeedback(
 ) = key(item.feedbackId) {
     val title = if (item.problem) center.props.getString("problem_label", "Problem")
         else center.props.getString("done_label", "Done")
-    val announcement = remember { item.message }
+    val label = "$title. ${item.message}"
+    // Only the first label is a live region, even if a later update restores its text.
+    val revision = remember(label) { Any() }
+    val arrival = remember { revision }
     val colors = feedbackCenterColors(FeedbackCenterTone.Default, item.warningColors)
     if (expanded) {
         BackHandler(onBack = onDismiss)
@@ -89,8 +92,8 @@ internal fun CornerFeedback(
                         else center.props.getString("show_hint", "Show message"),
                     onClick = if (expanded) onDismiss else onExpand,
                 ).semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = "$title. $announcement"
+                    if (revision === arrival) liveRegion = LiveRegionMode.Polite
+                    contentDescription = label
                 },
             contentAlignment = Alignment.Center,
         ) {

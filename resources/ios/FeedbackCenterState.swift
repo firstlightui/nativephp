@@ -322,7 +322,7 @@ struct FeedbackCenterQueueState {
 
     private mutating func synchronize(to now: TimeInterval) {
         defer { clock = max(clock, now) }
-        guard now > clock, !isPaused, let visible, !visible.hold else { return }
+        guard now > clock, !isPaused, visibleDuration.isFinite else { return }
         elapsed = min(visibleDuration, elapsed + (now - clock))
     }
 

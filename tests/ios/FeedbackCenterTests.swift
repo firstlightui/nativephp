@@ -4,6 +4,13 @@ import XCTest
 @testable import FirstlightIOSControls
 
 final class FeedbackCenterTests: XCTestCase {
+    func testPersistentCornerTimeDoesNotConsumeTheSameIDsSuccessWindow() {
+        var state = FeedbackCenterQueueState(now: 0)
+        state.reconcile([item(id: "sync", tone: "warning")], now: 0, corner: true)
+        XCTAssertNil(state.reconcile([item(id: "sync", tone: "success")], now: 6, corner: true))
+        XCTAssertEqual(state.remaining, 4)
+    }
+
     func testCornerPreemptionAndProblemLifetime() {
         var state = FeedbackCenterQueueState(now: 0)
         let saved = item(id: "saved", message: String(repeating: "a", count: 400))

@@ -120,7 +120,7 @@ Duplicate IDs in one frame, blank identity/message, unsupported tone, and missin
 
 For top and bottom the automatic base duration is four seconds plus one second per 40 characters beyond the first 40, capped at ten seconds for message reading time. An action adds two seconds so a person has time to reach it; the visible dismiss control, not a shorter timeout, lets them clear actionable feedback sooner. Held records have infinite duration.
 
-Corner uses four seconds for default and success, ten with an action, and no timeout for warning or danger. Opening the card pauses timing. At chrome publication the provider silently removes non-held corner warnings and dangers previously published for another screen instance. It tracks record objects weakly so new sends with reused IDs survive.
+Corner uses four seconds for default and success, ten with an action, and no timeout for warning or danger. Neither time spent showing a persistent problem nor time reading an open card counts against a same-ID tick. At chrome publication the provider silently removes non-held corner warnings and dangers previously published for another screen instance. It tracks record objects weakly so new sends with reused IDs survive.
 
 iOS doubles the resulting duration when VoiceOver or Switch Control is active. Android API 29 calls `AccessibilityManager.getRecommendedTimeoutMillis` with the calculated base plus text and icon content flags, adding the controls flag for actionable or held feedback. This platform policy is deterministic and injectable in tests.
 

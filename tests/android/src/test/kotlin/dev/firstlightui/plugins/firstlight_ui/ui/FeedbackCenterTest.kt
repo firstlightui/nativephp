@@ -421,6 +421,23 @@ class FeedbackCenterQueueTest {
 @RunWith(RobolectricTestRunner::class)
 class FeedbackCenterSemanticsTest {
     @Test
+    fun `same ID corner recovery updates its label without consuming the success window`() = runComposeUiTest {
+        var now = 0L
+        val runtime = FeedbackCenterHostRuntime(0, { base, _ -> base }, { _, _ -> }, { now })
+        val problem = feedbackNode(id = "sync", tone = "warning", message = "Offline")
+        var center by mutableStateOf(centerNode(problem).copy(props = GenericProps(mapOf("position" to "corner"))))
+        setContent { MaterialTheme { FirstlightFeedbackCenterHost(center, runtime) { Text("Screen") } } }
+        onNodeWithContentDescription("Problem. Offline").assertIsDisplayed()
+        runOnIdle {
+            now = 6_000L
+            center = center.copy(children = listOf(feedbackNode(id = "sync", tone = "success", message = "Synced")))
+        }
+        val button = onNodeWithContentDescription("Done. Synced").assertIsDisplayed()
+        assertFalse(button.fetchSemanticsNode().config.contains(SemanticsProperties.LiveRegion))
+        assertEquals(4_000L, runtime.remainingMillis)
+    }
+
+    @Test
     fun `corner timer survives stale frames and fades before returning to displaced warning`() = runComposeUiTest {
         mainClock.autoAdvance = false
         val events = mutableListOf<Pair<Int, Int>>()
