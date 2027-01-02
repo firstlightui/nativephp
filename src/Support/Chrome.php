@@ -19,6 +19,8 @@ final class Chrome
         'dismiss' => 'Dismiss',
         'close' => 'Close',
         'dismiss_feedback' => 'Dismiss feedback',
+        'problem' => 'Problem',
+        'show_message' => 'Show message',
         'clear' => 'Clear',
         'clear_search' => 'Clear search',
         'clear_text' => 'Clear text',

@@ -58,6 +58,7 @@ struct FeedbackCenterItemConfiguration: Equatable, Identifiable {
     private let hasValidTone: Bool
 
     var id: String { feedbackID }
+    var isProblem: Bool { tone == .warning || tone == .danger }
 
     var isEligible: Bool {
         hasValidIdentity
@@ -161,6 +162,7 @@ struct FeedbackCenterQueueState {
     private var tombstones: Set<String> = []
     private var clock: TimeInterval
     private var assistiveTechnologyActive: Bool
+    private var corner = false
 
     init(now: TimeInterval, assistiveTechnologyActive: Bool = false) {
         clock = now
@@ -172,6 +174,11 @@ struct FeedbackCenterQueueState {
 
     var visibleDuration: TimeInterval {
         guard let visible, !visible.hold else { return .infinity }
+        if corner {
+            guard !visible.isProblem else { return .infinity }
+            let seconds: TimeInterval = visible.actionCallback == nil ? 4 : 10
+            return seconds * (assistiveTechnologyActive ? FeedbackCenterTiming.assistiveTechnologyMultiplier : 1)
+        }
         return visible.automaticDuration(
             assistiveTechnologyActive: assistiveTechnologyActive
         )
@@ -195,9 +202,11 @@ struct FeedbackCenterQueueState {
     @discardableResult
     mutating func reconcile(
         _ published: [FeedbackCenterItemConfiguration],
-        now: TimeInterval
+        now: TimeInterval,
+        corner: Bool = false
     ) -> FeedbackCenterWireEvent? {
         synchronize(to: now)
+        self.corner = corner
 
         let publishedIDs = Set(
             published.lazy
@@ -208,21 +217,20 @@ struct FeedbackCenterQueueState {
 
         let idCounts = Dictionary(grouping: published, by: \.feedbackID).mapValues(\.count)
         let eligible = published.filter {
-            $0.isEligible && idCounts[$0.feedbackID] == 1
+            $0.isEligible && idCounts[$0.feedbackID] == 1 && !tombstones.contains($0.feedbackID)
+                && (!corner || $0.manualCallback != nil)
         }
-        let eligibleByID = Dictionary(uniqueKeysWithValues: eligible.map { ($0.feedbackID, $0) })
 
         let previousVisibleID = visible?.feedbackID
-        var reconciled = items.compactMap { eligibleByID[$0.feedbackID] }
-        let retainedIDs = Set(reconciled.map(\.feedbackID))
-
-        for configuration in eligible
-        where !retainedIDs.contains(configuration.feedbackID)
-            && !tombstones.contains(configuration.feedbackID) {
-            reconciled.append(configuration)
+        if corner {
+            items = eligible.filter(\.hold) + eligible.reversed().filter { !$0.hold }
+        } else {
+            let eligibleByID = Dictionary(uniqueKeysWithValues: eligible.map { ($0.feedbackID, $0) })
+            let retainedIDs = Set(items.map(\.feedbackID))
+            items = items.compactMap { eligibleByID[$0.feedbackID] }
+                + eligible.filter { !retainedIDs.contains($0.feedbackID) }
         }
 
-        items = reconciled
         if visible?.feedbackID != previousVisibleID {
             elapsed = 0
             clock = now
@@ -254,7 +262,7 @@ struct FeedbackCenterQueueState {
     ) -> FeedbackCenterWireEvent? {
         guard !isPaused, visible?.feedbackID == feedbackID else { return nil }
         synchronize(to: now)
-        guard let visible, !visible.hold, let callbackID = visible.timeoutCallback else {
+        guard let visible, visibleDuration.isFinite, let callbackID = visible.timeoutCallback else {
             return nil
         }
         return complete(

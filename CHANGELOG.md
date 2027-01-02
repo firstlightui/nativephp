@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta11 - 2027-01-02
+
+Run `php artisan native:install --force` and rebuild both native apps after updating.
+
+### Added
+
+- Set `firstlight.feedback.position` to `corner` for [Transient Feedback](https://firstlightui.dev/docs/components/transient-feedback) below the trailing edge of the navigation bar. Tap the tick or exclamation mark to read the message or use its action. Held notices still appear in full at the top.
+
 ## 1.4.0-beta9 - 2026-12-31
 
 Run `php artisan native:install --force` and rebuild the iOS app after updating.

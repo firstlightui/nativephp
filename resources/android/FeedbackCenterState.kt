@@ -47,8 +47,9 @@ data class FeedbackCenterItemConfiguration(
     private val hasValidMessage: Boolean,
     private val hasValidTone: Boolean,
     val warningColors: FirstlightWarningColors = FirstlightWarningColors(),
+    val corner: Boolean = false,
 ) {
-    constructor(node: NativeUINode) : this(
+    constructor(node: NativeUINode, corner: Boolean = false) : this(
         nodeId = node.id,
         feedbackId = node.props.getString("feedback_id"),
         message = node.props.getString("message"),
@@ -64,9 +65,18 @@ data class FeedbackCenterItemConfiguration(
         hasValidMessage = node.props.getString("message").isNotBlank(),
         hasValidTone = FeedbackCenterTone.fromWire(node.props.getString("tone", "default")) != null,
         warningColors = FirstlightWarningColors(node),
+        corner = corner,
     )
 
     val hasAction: Boolean get() = actionLabel != null && actionCallback != null
+    val isIndicator: Boolean get() = corner && !hold
+    val problem: Boolean get() = tone == FeedbackCenterTone.Warning || tone == FeedbackCenterTone.Danger
+    val persistent: Boolean get() = hold || (corner && problem)
+    val baseMillis: Long get() = when {
+        !corner -> FeedbackCenterTiming.automaticBaseMillis(message, hasAction)
+        hasAction -> FeedbackCenterTiming.MaximumMessageDurationMillis
+        else -> FeedbackCenterTiming.MinimumDurationMillis
+    }
 
     val isEligible: Boolean
         get() = hasValidIdentity && hasValidMessage && hasValidTone &&
@@ -89,9 +99,7 @@ data class FeedbackCenterItemConfiguration(
 
 class FeedbackCenterQueueState(
     nowMillis: Long,
-    timeoutPolicy: (FeedbackCenterItemConfiguration) -> Long = {
-        FeedbackCenterTiming.automaticBaseMillis(it.message, it.hasAction)
-    },
+    timeoutPolicy: (FeedbackCenterItemConfiguration) -> Long = { it.baseMillis },
 ) {
     private val items = mutableListOf<FeedbackCenterItemConfiguration>()
     private val tombstones = mutableSetOf<String>()
@@ -106,7 +114,7 @@ class FeedbackCenterQueueState(
     val visible: FeedbackCenterItemConfiguration? get() = items.firstOrNull()
     val pendingIds: List<String> get() = items.drop(1).map { it.feedbackId }
     val visibleDurationMillis: Long
-        get() = visible?.takeUnless { it.hold }?.let(timeoutPolicy) ?: Long.MAX_VALUE
+        get() = visible?.takeUnless { it.persistent }?.let(timeoutPolicy) ?: Long.MAX_VALUE
     val remainingMillis: Long get() = max(0L, visibleDurationMillis - elapsedMillis)
 
     fun setTimingPolicy(
@@ -136,14 +144,17 @@ class FeedbackCenterQueueState(
 
         val idCounts = published.groupingBy { it.feedbackId }.eachCount()
         val eligible = published.filter { it.isEligible && idCounts[it.feedbackId] == 1 }
-        val eligibleById = eligible.associateBy { it.feedbackId }
         val previousVisibleId = visible?.feedbackId
 
-        val reconciled = items.mapNotNull { eligibleById[it.feedbackId] }.toMutableList()
-        val retainedIds = reconciled.mapTo(mutableSetOf()) { it.feedbackId }
-        eligible.forEach { configuration ->
-            if (retainedIds.add(configuration.feedbackId) && configuration.feedbackId !in tombstones) {
-                reconciled += configuration
+        val reconciled = if (eligible.firstOrNull()?.corner == true) {
+            val (held, indicators) = eligible.filterNot { it.feedbackId in tombstones }.partition { it.hold }
+            held + indicators.asReversed()
+        } else {
+            val eligibleById = eligible.associateBy { it.feedbackId }
+            val retained = items.mapNotNull { eligibleById[it.feedbackId] }
+            val retainedIds = retained.mapTo(mutableSetOf()) { it.feedbackId }
+            retained + eligible.filterNot {
+                it.feedbackId in retainedIds || it.feedbackId in tombstones
             }
         }
 
@@ -168,7 +179,7 @@ class FeedbackCenterQueueState(
     fun timeout(feedbackId: String, nowMillis: Long): FeedbackCenterWireEvent? {
         if (isPaused || visible?.feedbackId != feedbackId) return null
         synchronize(nowMillis)
-        val current = visible?.takeUnless { it.hold } ?: return null
+        val current = visible?.takeUnless { it.persistent } ?: return null
         val callback = current.timeoutCallback ?: return null
         return complete(current.feedbackId, FeedbackCenterWireEvent.Press(callback, current.nodeId), nowMillis)
     }
@@ -183,7 +194,7 @@ class FeedbackCenterQueueState(
 
     fun advanceBy(intervalMillis: Long, feedbackId: String): FeedbackCenterWireEvent? {
         val current = visible
-        if (intervalMillis <= 0 || isPaused || current?.feedbackId != feedbackId || current.hold) return null
+        if (intervalMillis <= 0 || isPaused || current?.feedbackId != feedbackId || current.persistent) return null
         val advancedTime = clockMillis + intervalMillis
         synchronize(advancedTime)
         return timeoutIfDue(feedbackId, advancedTime)
@@ -208,7 +219,7 @@ class FeedbackCenterQueueState(
     private fun synchronize(nowMillis: Long) {
         try {
             val current = visible
-            if (nowMillis > clockMillis && !isPaused && current != null && !current.hold) {
+            if (nowMillis > clockMillis && !isPaused && current != null && !current.persistent) {
                 elapsedMillis = min(visibleDurationMillis, elapsedMillis + (nowMillis - clockMillis))
             }
         } finally {
@@ -232,7 +243,7 @@ class FeedbackCenterQueueState(
     private fun timeoutIfDue(feedbackId: String?, nowMillis: Long): FeedbackCenterWireEvent? {
         if (
             isPaused || feedbackId == null || visible?.feedbackId != feedbackId ||
-            visible?.hold != false || remainingMillis != 0L
+            visible?.persistent != false || remainingMillis != 0L
         ) return null
         return timeout(feedbackId, nowMillis)
     }

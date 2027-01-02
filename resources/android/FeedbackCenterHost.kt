@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,13 +124,17 @@ internal fun FirstlightFeedbackCenterHost(
     var lifecycleResumed by remember(lifecycleOwner) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
-    var controlFocused by remember { mutableStateOf(false) }
-
     @Suppress("UNUSED_EXPRESSION")
     revision
+    val visible = runtime.visible
+    val visibleId = visible?.feedbackId
+    var controlFocused by remember(visibleId, visible?.isIndicator) { mutableStateOf(false) }
+    var expanded by remember(visibleId, visible?.isIndicator) { mutableStateOf(false) }
+    val interacting by rememberUpdatedState(controlFocused || expanded)
+    val corner = centerNode?.props?.getString("position") == "corner"
     val configurations = centerNode?.children
         ?.filter { it.type == "firstlight.feedback-item" }
-        ?.map(::FeedbackCenterItemConfiguration)
+        ?.map { FeedbackCenterItemConfiguration(it, corner) }
         .orEmpty()
 
     fun mutate(block: () -> Unit) {
@@ -141,7 +146,7 @@ internal fun FirstlightFeedbackCenterHost(
         val observer = LifecycleEventObserver { _, _ ->
             lifecycleResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             mutate {
-                if (!lifecycleResumed || controlFocused) runtime.pause() else runtime.resume()
+                if (!lifecycleResumed || interacting) runtime.pause() else runtime.resume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -149,21 +154,17 @@ internal fun FirstlightFeedbackCenterHost(
     }
 
     LaunchedEffect(configurations) {
-        val previousId = runtime.visible?.feedbackId
         mutate { runtime.reconcile(configurations) }
-        if (runtime.visible?.feedbackId != previousId) controlFocused = false
     }
 
-    val suspended = !lifecycleResumed || controlFocused
+    val suspended = !lifecycleResumed || interacting
     LaunchedEffect(suspended) {
         mutate { if (suspended) runtime.pause() else runtime.resume() }
     }
 
-    val visible = runtime.visible
-    val visibleId = visible?.feedbackId
-
-    LaunchedEffect(visibleId) {
+    LaunchedEffect(visibleId, visible?.isIndicator) {
         val initiatingId = visibleId ?: return@LaunchedEffect
+        if (visible.isIndicator) return@LaunchedEffect
         val result = try {
             snackbarHostState.showSnackbar(
                 message = runtime.announcementMessage ?: visible.message,
@@ -180,18 +181,33 @@ internal fun FirstlightFeedbackCenterHost(
     }
 
     val remainingMillis = runtime.remainingMillis
-    LaunchedEffect(visibleId, suspended, remainingMillis) {
+    val cornerOpacity = remember(visibleId, suspended, visible?.isIndicator, remainingMillis) { Animatable(1f) }
+    LaunchedEffect(cornerOpacity) {
         val scheduledId = visibleId ?: return@LaunchedEffect
-        if (suspended || visible.hold || remainingMillis == Long.MAX_VALUE) return@LaunchedEffect
+        if (suspended || visible.persistent || remainingMillis == Long.MAX_VALUE) return@LaunchedEffect
         if (remainingMillis > 0) delay(remainingMillis)
+        if (visible.isIndicator) cornerOpacity.animateTo(0f, tween(200))
         mutate { runtime.timeout(scheduledId) }
     }
 
     Box(Modifier.fillMaxSize()) {
         content()
 
-        if (visible != null) {
-            val top = centerNode?.props?.getString("position") == "top"
+        if (visible != null && visible.isIndicator && centerNode != null) {
+            CornerFeedback(
+                item = visible,
+                center = centerNode,
+                pending = runtime.pendingIds.size,
+                topBarHeight = topBarHeight,
+                expanded = expanded,
+                opacity = { cornerOpacity.value },
+                onExpand = { expanded = true },
+                onAction = { mutate { runtime.action(visible.feedbackId) } },
+                onDismiss = { mutate { runtime.manualDismiss(visible.feedbackId) } },
+                onFocusChanged = { controlFocused = it },
+            )
+        } else if (visible != null && !visible.isIndicator) {
+            val top = corner || centerNode?.props?.getString("position") == "top"
             val placement = if (top) {
                 Modifier.align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -208,7 +224,8 @@ internal fun FirstlightFeedbackCenterHost(
             ) { snackbarData ->
                 val current = runtime.visible
                 if (current != null) {
-                    val entry = if (top) {
+                    // A held corner notice must not slide through the toolbar.
+                    val entry = if (top && !corner) {
                         val offset = remember(snackbarData) { Animatable(-1f) }
                         LaunchedEffect(offset) { offset.animateTo(0f, tween(180)) }
                         Modifier.graphicsLayer { translationY = offset.value * size.height }
@@ -252,14 +269,15 @@ internal fun androidFeedbackTimeoutPolicy(
 internal fun androidFeedbackTimeoutPolicy(
     recommendTimeoutMillis: (baseMillis: Int, contentFlags: Int) -> Int,
 ): (FeedbackCenterItemConfiguration) -> Long = { configuration ->
-    val base = FeedbackCenterTiming.automaticBaseMillis(configuration.message, configuration.hasAction)
+    val base = configuration.baseMillis
         .coerceAtMost(Int.MAX_VALUE.toLong())
         .toInt()
-    recommendTimeoutMillis(base, feedbackCenterContentFlags(configuration)).toLong()
+    val recommended = recommendTimeoutMillis(base, feedbackCenterContentFlags(configuration))
+    if (configuration.isIndicator) maxOf(base, recommended).toLong() else recommended.toLong()
 }
 
 internal fun feedbackCenterContentFlags(configuration: FeedbackCenterItemConfiguration): Int =
     AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_ICONS or
-        if (configuration.hasAction || configuration.hold) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0
+        if (configuration.hasAction || configuration.hold || configuration.corner) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0
 
 private fun nowMillis(): Long = SystemClock.elapsedRealtime()

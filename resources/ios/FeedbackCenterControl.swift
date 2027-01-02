@@ -1,5 +1,118 @@
 import SwiftUI
 
+struct FeedbackCorner: View {
+    let center: NativeUINode
+    let item: FeedbackCenterItemConfiguration
+    let pending: Int
+    let expanded: Bool
+    let open: () -> Void
+    let action: () -> Void
+    let dismiss: () -> Void
+    let focused: (Bool) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var buttonFocused: Bool
+    @State private var progress: CGFloat = 0
+
+    private var title: String {
+        item.isProblem ? center.props.getString("problem_label", default: "Problem")
+            : center.props.getString("done_label", default: "Done")
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Button(action: expanded ? dismiss : open) {
+                mark
+                    .overlay(alignment: .topTrailing) {
+                        if pending > 0 {
+                            Text(String(pending))
+                                .font(.system(size: 11, weight: .bold))
+                                .padding(.horizontal, 3).frame(minWidth: 17, minHeight: 17)
+                                .background(.background, in: Capsule())
+                                .offset(x: 5, y: -5)
+                        }
+                    }
+                    .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .accessibilityHidden(true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(title). \(item.message)"))
+            .accessibilityHint(Text(center.props.getString("show_hint", default: "Show message")))
+            .accessibilityHidden(expanded)
+            .accessibilityFocused($buttonFocused)
+            .onChange(of: buttonFocused) { _, value in focused(value) }
+
+            if expanded {
+                ViewThatFits(in: .vertical) {
+                    card.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { card }
+                }
+                .frame(maxWidth: 320)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+                .accessibilityAction(.escape, dismiss)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: expanded)
+    }
+
+    private var mark: some View {
+        let color = item.isProblem ? Color(red: 0.76, green: 0.23, blue: 0.18)
+            : Color(red: 0.06, green: 0.49, blue: 0.34)
+        return ZStack {
+            Circle().fill(color)
+            if item.isProblem {
+                Image(systemName: "exclamationmark").font(.system(size: 18, weight: .bold))
+                if !reduceMotion {
+                    Circle().stroke(color, lineWidth: 2)
+                        .scaleEffect(1 + progress * 0.4).opacity(1 - progress)
+                }
+            } else {
+                Path { path in
+                    path.move(to: CGPoint(x: 8, y: 15))
+                    path.addLine(to: CGPoint(x: 13, y: 20))
+                    path.addLine(to: CGPoint(x: 22, y: 10))
+                }
+                .trim(from: 0, to: reduceMotion ? 1 : progress)
+                .stroke(style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .foregroundStyle(.white).frame(width: 30, height: 30)
+        .id(item.isProblem)
+        .onAppear {
+            progress = 0
+            withAnimation(reduceMotion ? nil : item.isProblem
+                ? .easeOut(duration: 1.4).repeatCount(2, autoreverses: false)
+                : .easeOut(duration: 0.45)) { progress = 1 }
+        }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.headline)
+            Text(item.message).frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { controls }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .trailing) { controls }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(16)
+    }
+
+    @ViewBuilder private var controls: some View {
+        if let label = item.actionLabel {
+            Button(action: action) { Text(label).bold().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+        }
+        Button(action: dismiss) {
+            Text(center.props.getString("close_label", default: "Close"))
+                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+    }
+}
+
 enum FeedbackCenterFocusedControl: Hashable {
     case action
     case dismiss

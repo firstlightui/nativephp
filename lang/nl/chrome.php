@@ -7,6 +7,8 @@ return [
     'dismiss' => 'Sluiten',
     'close' => 'Sluiten',
     'dismiss_feedback' => 'Melding sluiten',
+    'problem' => 'Probleem',
+    'show_message' => 'Bericht tonen',
     'clear' => 'Wissen',
     'clear_search' => 'Zoekopdracht wissen',
     'clear_text' => 'Tekst wissen',

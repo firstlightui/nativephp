@@ -30,7 +30,7 @@ fun registerFirstlightUI(context: Context) {
         val center = root.children.firstOrNull { it.type == "firstlight.feedback-center" }
         FirstlightFeedbackCenterHost(
             centerNode = center,
-            topBarHeight = if (center?.props?.getString("position") == "top") {
+            topBarHeight = if (center?.props?.getString("position") in listOf("top", "corner")) {
                 FeedbackCenterRenderingPolicy.topBarHeight(root, LocalDensity.current)
             } else 0.dp,
             tabBarHeight = FeedbackCenterRenderingPolicy.tabBarHeight(

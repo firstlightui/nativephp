@@ -7,6 +7,8 @@ return [
     'dismiss' => '閉じる',
     'close' => '閉じる',
     'dismiss_feedback' => 'メッセージを閉じる',
+    'problem' => '問題',
+    'show_message' => 'メッセージを表示',
     'clear' => '消去',
     'clear_search' => '検索を消去',
     'clear_text' => 'テキストを消去',

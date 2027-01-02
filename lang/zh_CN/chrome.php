@@ -7,6 +7,8 @@ return [
     'dismiss' => '关闭',
     'close' => '关闭',
     'dismiss_feedback' => '关闭提示',
+    'problem' => '问题',
+    'show_message' => '显示消息',
     'clear' => '清除',
     'clear_search' => '清除搜索',
     'clear_text' => '清除文本',

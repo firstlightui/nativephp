@@ -7,6 +7,8 @@ return [
     'dismiss' => 'Zamknij',
     'close' => 'Zamknij',
     'dismiss_feedback' => 'Zamknij komunikat',
+    'problem' => 'Problem',
+    'show_message' => 'Pokaż komunikat',
     'clear' => 'Wyczyść',
     'clear_search' => 'Wyczyść wyszukiwanie',
     'clear_text' => 'Wyczyść tekst',

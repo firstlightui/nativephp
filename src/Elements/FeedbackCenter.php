@@ -2,6 +2,7 @@
 
 namespace FirstlightUI\Elements;
 
+use FirstlightUI\Support\Chrome;
 use Illuminate\Container\Container;
 use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\Element;
@@ -30,8 +31,16 @@ final class FeedbackCenter extends Element
 
     protected function resolveProps(CallbackRegistry $registry): array
     {
-        return data_get(Container::getInstance(), 'config.firstlight.feedback.position') === 'top'
-            ? ['position' => 'top']
-            : [];
+        return match (data_get(Container::getInstance(), 'config.firstlight.feedback.position')) {
+            'top' => ['position' => 'top'],
+            'corner' => [
+                'position' => 'corner',
+                'done_label' => Chrome::string('done'),
+                'problem_label' => Chrome::string('problem'),
+                'show_hint' => Chrome::string('show_message'),
+                'close_label' => Chrome::string('close'),
+            ],
+            default => [],
+        };
     }
 }

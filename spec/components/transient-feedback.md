@@ -110,7 +110,7 @@ Exactly-once consumption remains keyed by semantic ID. Publication generation co
 
 ## Native queue and reconciliation
 
-Each platform retains eligible published records in FIFO order and renders only the first. Same-ID publication refreshes content, node ID, and callbacks in place without restarting elapsed time. Programmatic absence removes a record silently and advances the queue.
+Each platform renders one record. Top and bottom use FIFO. Corner selects held records in FIFO order before non-held records in reverse publication order. Same-ID publication refreshes content, node ID, and callbacks in place without restarting elapsed time. Programmatic absence removes a record silently and advances the queue.
 
 Completing an item inserts a native tombstone and advances immediately. A stale frame cannot resurrect or re-complete that ID; the tombstone is released only after a later publication omits the ID. Stale action, timeout, manual-dismiss, and host-dismiss results are bound to the initiating semantic ID and cannot affect its successor.
 
@@ -118,7 +118,9 @@ Duplicate IDs in one frame, blank identity/message, unsupported tone, and missin
 
 ## Timing, focus, and lifecycle
 
-The automatic base duration is four seconds plus one second per 40 characters beyond the first 40, capped at ten seconds for message reading time. An action adds two seconds so a person has time to reach it; the visible dismiss control, not a shorter timeout, lets them clear actionable feedback sooner. Held records have infinite duration.
+For top and bottom the automatic base duration is four seconds plus one second per 40 characters beyond the first 40, capped at ten seconds for message reading time. An action adds two seconds so a person has time to reach it; the visible dismiss control, not a shorter timeout, lets them clear actionable feedback sooner. Held records have infinite duration.
+
+Corner uses four seconds for default and success, ten with an action, and no timeout for warning or danger. Opening the card pauses timing. At chrome publication the provider silently removes non-held corner warnings and dangers previously published for another screen instance. It tracks record objects weakly so new sends with reused IDs survive.
 
 iOS doubles the resulting duration when VoiceOver or Switch Control is active. Android API 29 calls `AccessibilityManager.getRecommendedTimeoutMillis` with the calculated base plus text and icon content flags, adding the controls flag for actionable or held feedback. This platform policy is deterministic and injectable in tests.
 
@@ -128,7 +130,9 @@ The PHP singleton survives screen navigation. Package chrome remounts the child 
 
 ## Accessibility and platform expression
 
-Only `firstlight.feedback.position = top` publishes `position: top` on the center. Missing or unsupported values preserve the bottom wire shape. Individual records never set placement. Top feedback enters from above when motion is enabled and clears the status bar, side insets and visible top navigation. A screen without a bar reserves no navigation height. iOS measures the navigation bar relative to the host safe area. Android reserves the expanded Material bar and any stacked search row from the NativePHP root configuration.
+`firstlight.feedback.position` publishes `top` or `corner` on the center. Missing or unsupported values preserve the bottom wire shape. Individual records never set placement. Top feedback enters from above when motion is enabled and clears the status bar, side insets and visible top navigation. A screen without a bar reserves no navigation height. iOS measures the navigation bar relative to the host safe area. Android reserves the expanded Material bar and any stacked search row from the NativePHP root configuration.
+
+Corner publishes `done_label`, `problem_label`, `show_hint` and `close_label` on the center. Held items use the full top notice. Otherwise a 30-point/dp circle sits below the trailing edge of the bar in a 44-point/48-dp button. The green tick draws in 0.45 seconds; the red exclamation pulses twice. Reduced motion uses fades. The badge excludes the visible record. The button combines Done or Problem with the full message and a hint. Its anchored card exposes the message, optional `on_action` and Close. Close and outside taps use `on_manual`, required for all corner items.
 
 Both hosts announce each newly visible semantic ID once and do not repeat the announcement for same-ID content updates. Tone is conveyed through a distinct native symbol as well as colour, and symbols are decorative to assistive technology. Text wraps without truncation. Labelled actions remain native controls.
 
@@ -138,7 +142,7 @@ Warning feedback uses the shared `warning` / `on-warning` surface and content pa
 
 Android composes a Material 3 `Snackbar`/`SnackbarHost` with at least 48-dp actions and decorative vector drawing. Default, success, and danger use Material's inverse-surface snackbar, with the action in the opposite appearance's theme primary (Mobile UI maps `inversePrimary` to `primary`), or the snackbar text colour below 4.5:1, as iOS keeps one neutral material, with the tone in the icon's shape and its colour taken from the opposite appearance's theme (falling back to the text colour below 3:1); warning keeps the shared warning pair. The action sits beside the message, which wraps, and moves to its own line only at font scale 1.5 and above. The host adds navigation-bar and IME padding at the bottom, a polite TalkBack live region, and the API 29 recommended-timeout adapter.
 
-Native visuals need not have pixel parity. Both hosts must preserve FIFO identity, one visible item, outcome ordering, pause/resume, stale-event isolation, and the same authored PHP example.
+Native visuals need not have pixel parity. Both hosts must preserve placement-specific ordering, one visible item, outcome ordering, pause/resume, stale-event isolation, and the same authored PHP example.
 
 ## Failure and exclusion boundary
 

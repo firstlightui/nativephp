@@ -359,8 +359,31 @@ it('publishes placement once on the center and defaults to bottom', function () 
     expect($tree['props']['position'] ?? null)->toBe('top')
         ->and($tree['children'][0]['props'])->not->toHaveKey('position');
 
+    app('config')['firstlight'] = ['feedback' => ['position' => 'corner']];
+    expect(renderFeedbackCenter($store)['props'])->toMatchArray([
+        'position' => 'corner', 'done_label' => 'Done', 'problem_label' => 'Problem',
+        'show_hint' => 'Show message', 'close_label' => 'Close',
+    ]);
+
     app('config')['firstlight'] = ['feedback' => ['position' => 'middle']];
     expect(renderFeedbackCenter($store)['props']['position'] ?? 'bottom')->toBe('bottom');
+});
+
+it('expires only previously published corner problems on a new screen instance', function () {
+    configureFeedbackCenterViews($this->container, $this->events);
+    $this->provider->boot();
+    app('config')['firstlight'] = ['feedback' => ['position' => 'corner']];
+    $feedback = app(FeedbackManager::class);
+    $feedback->warning('Offline')->id('old')->send();
+    $feedback->danger('Retry')->id('held')->hold()->send();
+    $feedback->message('Saved')->id('saved')->send();
+    $feedback->danger('Failed')->id('retry')->send();
+    $screen = Native::test(FeedbackUndoTestScreen::class);
+    $screen->set('archived', true);
+    expect(array_column(app(FeedbackStore::class)->all(), 'id'))->toContain('old');
+    $feedback->warning('New failure')->id('retry')->send();
+    Native::test(FeedbackUndoTestScreen::class);
+    expect(array_column(app(FeedbackStore::class)->all(), 'id'))->toBe(['held', 'saved', 'retry']);
 });
 
 it('publishes the full fifo queue with package-owned callbacks', function () {

@@ -9,6 +9,7 @@ use FirstlightUI\Console\StarterCommand;
 use FirstlightUI\Drafts\DraftStore;
 use FirstlightUI\Feedback\FeedbackManager;
 use FirstlightUI\Feedback\FeedbackStore;
+use FirstlightUI\Feedback\FeedbackTone;
 use FirstlightUI\Haptics\HapticsManager;
 use FirstlightUI\NativeComponents\FeedbackCenter;
 use Illuminate\Support\ServiceProvider;
@@ -40,11 +41,25 @@ class FirstlightServiceProvider extends ServiceProvider
             $this->app->make(ConnectivityManager::class)->listen($this->app->make('events'));
         }
 
-        ChromeContributorRegistry::register(
-            fn (NativeComponent $screen, ?NativeLayout $layout, callable $renderPartial): Element => $renderPartial(
-                view('firstlight::native.feedback-center')
-            )
-        );
+        // Track publications, not IDs: a new screen can send the same ID before its first frame.
+        $problemScreens = new \WeakMap;
+        ChromeContributorRegistry::register(function (NativeComponent $screen, ?NativeLayout $layout, callable $renderPartial) use ($problemScreens): Element {
+            if (data_get(app(), 'config.firstlight.feedback.position') === 'corner') {
+                $store = app(FeedbackStore::class);
+                foreach ($store->all() as $record) {
+                    if ($record->hold || ! in_array($record->tone, [FeedbackTone::Warning, FeedbackTone::Danger], true)) {
+                        continue;
+                    }
+                    if (! isset($problemScreens[$record])) {
+                        $problemScreens[$record] = \WeakReference::create($screen);
+                    } elseif ($problemScreens[$record]->get() !== $screen) {
+                        $store->remove($record->id);
+                    }
+                }
+            }
+
+            return $renderPartial(view('firstlight::native.feedback-center'));
+        });
 
         $this->app->make('blade.compiler')->prepareStringsForCompilationUsing(
             new FirstlightTagPrecompiler

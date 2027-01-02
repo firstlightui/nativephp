@@ -4,6 +4,10 @@ import com.nativephp.mobile.ui.nativerender.GenericProps
 import com.nativephp.mobile.ui.nativerender.NativeUINode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +37,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +73,33 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 class FeedbackCenterQueueTest {
+    @Test
+    fun `corner holds lead in FIFO order and displaced indicators return newest first`() {
+        val state = FeedbackCenterQueueState(0)
+        val old = item("old", tone = "danger").copy(corner = true)
+        val latest = item("new", action = 51).copy(corner = true)
+        val first = item("first", hold = true).copy(corner = true)
+        val second = item("second", hold = true).copy(corner = true)
+        state.reconcile(listOf(old), 0)
+        assertNull(state.timeout("old", 50_000))
+        state.reconcile(listOf(old, latest), 51_000)
+        assertEquals("new", state.visible?.feedbackId)
+        assertEquals(listOf("old"), state.pendingIds)
+        val published = listOf(old, first, latest, second)
+        state.reconcile(published, 52_000)
+        assertEquals("first", state.visible?.feedbackId)
+        assertEquals(listOf("second", "new", "old"), state.pendingIds)
+        state.manualDismiss("first", 53_000)
+        state.manualDismiss("second", 54_000)
+        state.reconcile(published, 54_000)
+        assertEquals(10_000, state.remainingMillis)
+        assertNull(state.advanceBy(9_999, "new"))
+        assertEquals(FeedbackCenterWireEvent.Press(12, 1), state.advanceBy(1, "new"))
+        assertEquals("old", state.visible?.feedbackId)
+        assertNull(state.reconcile(emptyList(), 65_000))
+        assertNull(state.visible)
+    }
+
     @Test
     fun `reconciliation preserves fifo and refreshes callbacks`() {
         val state = FeedbackCenterQueueState(nowMillis = 100_000)
@@ -386,6 +420,91 @@ class FeedbackCenterQueueTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class FeedbackCenterSemanticsTest {
+    @Test
+    fun `corner timer survives stale frames and fades before returning to displaced warning`() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val events = mutableListOf<Pair<Int, Int>>()
+        val runtime = FeedbackCenterHostRuntime(0, { base, _ -> base }, { id, node -> events += id to node }, { mainClock.currentTime })
+        val problem = feedbackNode(id = "old", tone = "warning", message = "Offline")
+        val done = feedbackNode(id = "new", nodeId = 2, message = "Saved".repeat(60))
+        val original = centerNode(problem).copy(props = GenericProps(mapOf("position" to "corner")))
+        var center by mutableStateOf(original)
+        setContent { MaterialTheme { FirstlightFeedbackCenterHost(center, runtime) { Text("Screen") } } }
+        mainClock.advanceTimeBy(100)
+        onNodeWithContentDescription("Problem. Offline").performClick()
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("Offline").assertIsDisplayed()
+        runOnIdle { center = original.copy(children = listOf(problem, done)) }
+        mainClock.advanceTimeBy(3_900)
+        onNodeWithText("Offline").assertDoesNotExist()
+        assertEquals("new", runtime.visible?.feedbackId)
+        assertTrue(events.isEmpty())
+        mainClock.advanceTimeBy(500)
+        onNodeWithContentDescription("Problem. Offline").assertIsDisplayed()
+        assertEquals(listOf(12 to 2), events)
+    }
+
+    @Test
+    fun `corner action and outside tap consume only their own message`() = runComposeUiTest {
+        val events = mutableListOf<Pair<Int, Int>>()
+        val runtime = FeedbackCenterHostRuntime(0, { base, _ -> base + 6_000 }, { id, node -> events += id to node }, { 0 })
+        val center = centerNode(
+            feedbackNode(id = "old", nodeId = 3, message = "Saved", tone = "default"),
+            feedbackNode(id = "new", nodeId = 4, message = "Archived", action = 51),
+        ).copy(props = GenericProps(mapOf("position" to "corner", "done_label" to "OK", "show_hint" to "Read")))
+        setContent { MaterialTheme { FirstlightFeedbackCenterHost(center, runtime) { Text("Screen") } } }
+        val dot = onNodeWithContentDescription("OK. Archived")
+        val semantics = dot.fetchSemanticsNode().config
+        assertEquals(LiveRegionMode.Polite, semantics[SemanticsProperties.LiveRegion])
+        assertEquals("Read", semantics[SemanticsActions.OnClick].label)
+        assertEquals(16_000, runtime.remainingMillis)
+        dot.performTouchInput { click() }
+        mainClock.advanceTimeBy(20_000)
+        onNodeWithText("Undo").performClick()
+        val next = onNodeWithContentDescription("OK. Saved")
+        next.assertIsDisplayed()
+        assertEquals(10_000, runtime.remainingMillis)
+        next.performClick()
+        onNodeWithText("Saved").assertIsDisplayed()
+        onRoot().performTouchInput { click(bottomLeft) }
+        next.assertDoesNotExist()
+        assertEquals(listOf(51 to 4, 13 to 3), events)
+    }
+
+    @Test
+    fun `corner target clears navigation and opens persistent full feedback`() = runComposeUiTest {
+        val center = centerNode(feedbackNode(tone = "warning", message = "Connection lost", action = 51))
+            .copy(props = GenericProps(mapOf("position" to "corner")))
+        val tabs = NativeUINode(99, "native_root_tabs", GenericProps(mapOf("nav_title" to "Appointments")), children = listOf(center))
+        var root by mutableStateOf(tabs)
+        NativeRootHostRegistry.clearForTests()
+        registerFirstlightUI(ApplicationProvider.getApplicationContext())
+        val host = checkNotNull(NativeRootHostRegistry.registration("firstlight.feedback-center")).host
+        lateinit var view: android.view.View
+        setContent {
+            view = androidx.compose.ui.platform.LocalView.current
+            MaterialTheme { host(root) { Text("Screen") } }
+        }
+        val dot = onNodeWithContentDescription("Problem. Connection lost")
+        dot.assertHasClickAction().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        val titled = dot.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(titled >= with(density) { 64.dp.toPx() })
+        runOnIdle { root = tabs.copy(props = tabs.props.with("hide_nav_bar", true)) }
+        val plain = dot.fetchSemanticsNode().boundsInRoot.top
+        assertEquals(with(density) { 64.dp.toPx() }, titled - plain, 1f)
+        runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(view, WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 37, 0, 0)).build())
+        }
+        assertEquals(plain + 37, dot.fetchSemanticsNode().boundsInRoot.top, 1f)
+        mainClock.advanceTimeBy(30_000)
+        dot.performClick()
+        onNodeWithText("Connection lost").assertIsDisplayed()
+        onNodeWithText("Undo").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        onNodeWithText("Close").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        dot.assertDoesNotExist()
+    }
+
     @Test
     fun `top feedback clears navigation and drops the gap when navigation hides`() = runComposeUiTest {
         val center = centerNode(feedbackNode(hold = true)).copy(props = GenericProps(mapOf("position" to "top")))
@@ -980,6 +1099,41 @@ class FeedbackCenterAndroidApi29Test {
             AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_CONTROLS,
             capturedFlags,
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+class FeedbackCenterCornerPaparazziCases {
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 960))
+
+    @Test fun queuedSuccess() = snapshot(problem = false, expanded = false)
+    @Test fun expandedProblem() = snapshot(problem = true, expanded = true)
+    @Test fun noBar() = snapshot(problem = true, expanded = false, bar = false)
+
+    private fun snapshot(problem: Boolean, expanded: Boolean, bar: Boolean = true) {
+        val node = feedbackNode(
+            tone = if (problem) "warning" else "success", action = if (expanded) 51 else 0,
+            message = if (problem) "Couldn’t sync this change. Check your connection." else "Appointment saved",
+        )
+        paparazzi.snapshot {
+            FirstlightTestAppearance(dark = problem) {
+                Surface(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) {
+                        if (bar) {
+                            TopAppBar(title = { Text("Appointments") }, actions = { TextButton(onClick = {}) { Text("Edit") } })
+                        }
+                        Text(if (bar) "Today" else "Enter your PIN", Modifier.padding(start = 16.dp, top = if (bar) 76.dp else 24.dp),
+                            style = MaterialTheme.typography.titleMedium)
+                        CornerFeedback(
+                            item = FeedbackCenterItemConfiguration(node, corner = true), center = centerNode(node),
+                            pending = if (problem) 0 else 2, topBarHeight = if (bar) 64.dp else 0.dp,
+                            expanded = expanded, opacity = { 1f },
+                            onExpand = {}, onAction = {}, onDismiss = {}, onFocusChanged = {},
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -7306,6 +7306,18 @@ On iOS and Android, `top` places every message below the status bar and any nati
 
 The setting applies to the whole queue. Existing `Feedback` calls stay the same. Rebuild both native apps when upgrading to a package with this option. A PHP-only over-the-air update cannot add placement support to older native hosts.
 
+### Show a corner indicator
+
+Available from `1.4.0-beta11`. Run `php artisan native:install --force` and rebuild both native apps after updating.
+
+Set `'feedback' => ['position' => 'corner']` to show a small circle over content just below the trailing edge of the navigation bar. It leaves the title and toolbar buttons clear. Without a bar it sits below the status area.
+
+- `message()` and `success()` draw a green tick and fade after four seconds, or ten seconds with an action. Assistive technology can extend these times.
+- `warning()` and `danger()` pulse a red exclamation mark twice and stay until dismissed or the screen changes. Navigation silently clears these problems, including queued ones.
+- `hold()` takes priority and keeps the full notice at the top until someone dismisses it or acts on it. Held notices keep their arrival order.
+
+The newest circle appears first. Its badge counts other waiting items. Tap the circle to pause the timer and open the full message and any action beneath it. Tap **Close** or outside the card to dismiss that item (`Manual`) and reveal the next one. Screen readers announce the message and identify the button as **Done** or **Problem** with the message and a hint to show it. Reduced motion uses fades.
+
 ## Factories and builder
 
 The public identity is `FirstlightUI\Facades\Feedback`.
@@ -7361,7 +7373,7 @@ The four factories are the complete tone API:
 - `warning()` communicates a recoverable risk or interruption.
 - `danger()` communicates a failed or destructive outcome.
 
-Tone controls native colour and a decorative semantic symbol. It does not change queue, timing, or event behaviour.
+Tone controls native colour and a decorative semantic symbol. Only `corner` changes lifetime by tone.
 
 When a tap, change or submit sends the item, `success()`, `warning()` and `danger()` also play the `success`, `warning` or `error` haptic. One interaction plays only its strongest outcome, so a danger item and a success item sent together play `error`. `message()` plays none, and nor does an item sent outside a user interaction, such as from a background event. Use `->withoutHaptic()` to keep one item silent. See [Play haptics](../how-to/play-haptics.md).
 
@@ -7463,7 +7475,7 @@ No `BroadcastsGlobally` marker is needed: that Mobile interface forwards incomin
 
 ## Queue and stable-ID updates
 
-Feedback is displayed one item at a time in first-in, first-out order. Sending a new ID appends it. Sending an existing ID replaces that semantic record in place, so it keeps its current queue position:
+Feedback appears one item at a time. `bottom` and `top` show the oldest item first. `corner` prioritises held notices, then shows the newest circle first. Sending an existing ID updates the record without changing its arrival order:
 
 ```php
 Feedback::message('Connecting')->id('connection')->send();
@@ -7476,9 +7488,9 @@ Use a stable authored ID when later code must update or remove an item. Use the 
 
 ## Lifetime and dismissal
 
-Automatic feedback starts with a four-second minimum. Longer text may increase message time up to ten seconds, and an action adds two seconds. Platform accessibility policy may extend that duration.
+At `bottom` and `top`, automatic feedback starts with a four-second minimum. Longer text may increase message time up to ten seconds, and an action adds two seconds. Platform accessibility policy may extend that duration. Corner indicators use their own timing and Close button.
 
-Automatic feedback with an action, such as Undo, also presents a native dismiss control next to the action, so the person can clear it before it times out. Its timeout still applies. Pressing the dismiss control dispatches only `FeedbackDismissed` with `FeedbackDismissReason::Manual`. Automatic feedback without an action has no visible dismiss control.
+Full automatic notices with an action, such as Undo, also present a native dismiss control next to the action, so the person can clear it before it times out. The timeout still applies. Pressing the dismiss control dispatches only `FeedbackDismissed` with `FeedbackDismissReason::Manual`. Full automatic notices without an action have no visible dismiss control.
 
 `hold()` disables automatic timeout. A held item always presents the dismiss control; its optional application action remains available. Either user action advances the queue. `Feedback::dismiss()` removes held and automatic items alike without an application event.
 
@@ -7486,7 +7498,7 @@ The dismiss control shows the package chrome label `Dismiss` with an × symbol o
 
 ## Navigation, background, and process lifecycle
 
-The feedback store and native host belong to the installed package, not the screen that called the facade. Pending and visible items therefore survive normal NativePHP screen navigation. Each publication refreshes package-owned native callback IDs, so an outcome routes to the feedback service rather than to a screen that has been replaced.
+The feedback store and native host belong to the installed package, not the screen that called the facade. Pending and visible items survive normal NativePHP screen navigation except for non-held corner warnings and dangers. Each publication refreshes package-owned native callback IDs, so an outcome routes to the feedback service rather than to a screen that has been replaced.
 
 Automatic time counts only while the app is active and its feedback controls do not hold accessibility focus. Moving the app to the background pauses the remaining duration; returning to the foreground resumes it. Held items do not accrue timeout time.
 

@@ -4,6 +4,26 @@ import XCTest
 @testable import FirstlightIOSControls
 
 final class FeedbackCenterTests: XCTestCase {
+    func testCornerPreemptionAndProblemLifetime() {
+        var state = FeedbackCenterQueueState(now: 0)
+        let saved = item(id: "saved", message: String(repeating: "a", count: 400))
+        let problem = item(id: "error", tone: "danger")
+        let undo = item(id: "undo", action: 31)
+        state.reconcile([saved], now: 0, corner: true)
+        XCTAssertEqual(state.remaining, 4)
+        state.reconcile([saved, problem], now: 1, corner: true)
+        XCTAssertEqual(state.visible?.feedbackID, "error")
+        XCTAssertNil(state.timeout(feedbackID: "error", now: 100))
+        state.reconcile([saved, problem, undo], now: 100, corner: true)
+        XCTAssertEqual(state.pendingIDs, ["error", "saved"])
+        XCTAssertEqual(state.remaining, 10)
+        state.setAssistiveTechnologyActive(true, at: 100)
+        XCTAssertEqual(state.remaining, 20)
+        state.reconcile([saved, problem, undo, item(id: "a", hold: true), item(id: "b", hold: true)], now: 101, corner: true)
+        XCTAssertEqual(state.visible?.feedbackID, "a")
+        XCTAssertEqual(state.pendingIDs, ["b", "undo", "error", "saved"])
+    }
+
     @MainActor
     func testFeedbackInsetCountsOnlyNavigationBelowTheSafeArea() async {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

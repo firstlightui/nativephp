@@ -140,7 +140,7 @@ internal data class FeedbackCenterColors(
 )
 
 @Composable
-private fun feedbackCenterColors(tone: FeedbackCenterTone, warningColors: FirstlightWarningColors): FeedbackCenterColors =
+internal fun feedbackCenterColors(tone: FeedbackCenterTone, warningColors: FirstlightWarningColors): FeedbackCenterColors =
     feedbackCenterColors(
         tone,
         MaterialTheme.colorScheme,

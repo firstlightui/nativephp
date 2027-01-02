@@ -79,7 +79,10 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     @State private var queue = FeedbackCenterQueueState(now: 0)
     @State private var announcements = FeedbackCenterAnnouncementState()
     @State private var accessibilityControlFocused = false
-    @State private var navigationInset: CGFloat = 0
+    @State private var navigationInset: CGFloat = -1
+    @State private var expandedID: String?
+
+    private var corner: Bool { centerNode?.props.getString("position") == "corner" }
 
     init(centerNode: NativeUINode?, @ViewBuilder content: () -> Content) {
         self.centerNode = centerNode
@@ -93,7 +96,7 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     }
 
     private var isSuspended: Bool {
-        scenePhase != .active || accessibilityControlFocused
+        scenePhase != .active || accessibilityControlFocused || expandedID != nil
     }
 
     private var schedule: FeedbackCenterSchedule {
@@ -106,16 +109,17 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     }
 
     var body: some View {
-        let top = centerNode?.props.getString("position") == "top"
+        let top = corner || centerNode?.props.getString("position") == "top"
         ZStack(alignment: top ? .top : .bottom) {
             content
+                .accessibilityHidden(expandedID != nil)
 
-            if let visible = queue.visible {
-                if top {
-                    FeedbackNavigationInset(inset: $navigationInset)
-                        .frame(height: 0)
-                        .allowsHitTesting(false)
-                }
+            if top {
+                FeedbackNavigationInset(inset: $navigationInset)
+                    .frame(height: 0)
+                    .allowsHitTesting(false)
+            }
+            if let visible = queue.visible, !corner || visible.hold {
                 FirstlightFeedbackCenterControl(
                     configuration: visible,
                     tokens: themeStore.resolve(for: colorScheme),
@@ -134,15 +138,39 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
                 .frame(maxWidth: 560)
                 .safeAreaPadding(.horizontal, 12)
                 .safeAreaPadding(top ? .top : .bottom, 12)
-                .padding(.top, top ? navigationInset : 0)
+                .padding(.top, top ? max(0, navigationInset) : 0)
+                .opacity(corner && navigationInset < 0 ? 0 : 1)
                 .transition(FeedbackCenterPresentation.transition(
-                    reduceMotion: reduceMotion, edge: top ? .top : .bottom
+                    reduceMotion: reduceMotion || corner, edge: top ? .top : .bottom
                 ))
                 .zIndex(1)
             }
         }
+        .overlay {
+            if let expandedID {
+                Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+                    .onTapGesture { performManualDismiss(feedbackID: expandedID) }
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if corner, let centerNode, let visible = queue.visible, !visible.hold, navigationInset >= 0 {
+                FeedbackCorner(
+                    center: centerNode, item: visible, pending: queue.items.count - 1,
+                    expanded: expandedID == visible.id,
+                    open: { expandedID = visible.id },
+                    action: { performAction(feedbackID: visible.id) },
+                    dismiss: { performManualDismiss(feedbackID: visible.id) },
+                    focused: { accessibilityControlFocused = $0 }
+                )
+                .id(visible.id)
+                .padding(.top, navigationInset)
+                .safeAreaPadding(.horizontal, 8)
+                .transition(.opacity)
+            }
+        }
         .animation(
-            reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.32),
+            reduceMotion || corner ? .easeOut(duration: 0.2) : .spring(duration: 0.32),
             value: queue.visible?.feedbackID
         )
         .onAppear {
@@ -154,6 +182,8 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
         .onChange(of: configurations) { _, configurations in
             reconcile(configurations)
         }
+        .onChange(of: corner) { _, _ in reconcile(configurations) }
+        .onChange(of: expandedID) { _, _ in updateSuspension() }
         .onChange(of: scenePhase) { _, _ in
             updateSuspension()
         }
@@ -176,7 +206,10 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
 
     private func reconcile(_ configurations: [FeedbackCenterItemConfiguration]) {
         let previousVisibleID = queue.visible?.feedbackID
-        let event = queue.reconcile(configurations, now: Self.now)
+        let event = queue.reconcile(configurations, now: Self.now, corner: corner)
+        if !corner || queue.visible?.hold == true || queue.visible?.id != expandedID {
+            expandedID = nil
+        }
         if queue.visible?.feedbackID != previousVisibleID {
             accessibilityControlFocused = false
         }
@@ -200,11 +233,15 @@ struct FirstlightFeedbackCenterHost<Content: View>: View {
     }
 
     private func performAction(feedbackID: String) {
+        guard feedbackID == queue.visible?.id else { return }
+        expandedID = nil
         accessibilityControlFocused = false
         send(queue.action(feedbackID: feedbackID, now: Self.now))
     }
 
     private func performManualDismiss(feedbackID: String) {
+        guard feedbackID == queue.visible?.id else { return }
+        expandedID = nil
         accessibilityControlFocused = false
         send(queue.manualDismiss(feedbackID: feedbackID, now: Self.now))
     }
