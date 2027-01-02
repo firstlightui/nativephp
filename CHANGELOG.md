@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.4.0-beta14 - 2027-01-02
+
+Run `php artisan native:install --force` and rebuild both native apps after updating.
+
+### Changed
+
+- On iOS and Android, tapping the corner indicator opens a horizontally centred feedback card. The indicator stays in place on the card’s top trailing corner.
+
 ## 1.4.0-beta13 - 2027-01-02
 
 Run `php artisan native:install --force` and rebuild the iOS app after updating.

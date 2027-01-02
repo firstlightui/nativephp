@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +52,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.nativephp.mobile.ui.nativerender.NativeUINode
 
 @Composable
@@ -79,12 +79,12 @@ internal fun CornerFeedback(
         BackHandler(onBack = onDismiss)
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
     }
-    Column(
+    Box(
         Modifier.fillMaxSize().safeDrawingPadding().padding(top = topBarHeight, end = 8.dp, start = 8.dp),
-        horizontalAlignment = Alignment.End,
+        contentAlignment = Alignment.TopEnd,
     ) {
         Box(
-            Modifier.size(48.dp).graphicsLayer { alpha = opacity() }
+            Modifier.size(48.dp).zIndex(1f).graphicsLayer { alpha = opacity() }
                 .onFocusChanged { onFocusChanged(it.isFocused) }
                 .clickable(
                     role = Role.Button,
@@ -117,12 +117,14 @@ internal fun CornerFeedback(
         }
         if (expanded) {
             Surface(
-                modifier = Modifier.widthIn(max = 320.dp).semantics { paneTitle = title },
+                // Align the card corner with the centre of the 48 dp button.
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp)
+                    .semantics { paneTitle = title },
                 color = colors.container, contentColor = colors.content,
                 shape = MaterialTheme.shapes.medium, shadowElevation = 6.dp,
             ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(title, Modifier.padding(end = 20.dp), style = MaterialTheme.typography.titleSmall)
                     Text(item.message, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         if (item.hasAction) {

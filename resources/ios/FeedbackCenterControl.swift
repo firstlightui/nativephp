@@ -20,7 +20,21 @@ struct FeedbackCorner: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        ZStack(alignment: .topTrailing) {
+            if expanded {
+                ViewThatFits(in: .vertical) {
+                    card.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { card }
+                }
+                .frame(maxWidth: .infinity)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+                .accessibilityAction(.escape, dismiss)
+                // Align the card corner with the centre of the 44-point button.
+                .padding([.top, .horizontal], 22)
+                .transition(.opacity)
+            }
+
             Button(action: expanded ? dismiss : open) {
                 mark
                     .overlay(alignment: .topTrailing) {
@@ -42,19 +56,8 @@ struct FeedbackCorner: View {
             .accessibilityHidden(expanded)
             .accessibilityFocused($buttonFocused)
             .onChange(of: buttonFocused) { _, value in focused(value) }
-
-            if expanded {
-                ViewThatFits(in: .vertical) {
-                    card.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { card }
-                }
-                .frame(maxWidth: 320)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-                .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
-                .accessibilityAction(.escape, dismiss)
-                .transition(.opacity)
-            }
         }
+        .frame(maxWidth: expanded ? .infinity : nil, alignment: .topTrailing)
         .animation(.easeOut(duration: 0.15), value: expanded)
     }
 
@@ -91,7 +94,7 @@ struct FeedbackCorner: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
+            Text(title).font(.headline).padding(.trailing, 20)
             Text(item.message).frame(maxWidth: .infinity, alignment: .leading)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { controls }.fixedSize(horizontal: true, vertical: false)

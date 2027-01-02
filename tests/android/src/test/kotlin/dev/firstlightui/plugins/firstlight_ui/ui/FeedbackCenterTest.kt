@@ -35,6 +35,7 @@ import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.click
@@ -515,7 +516,14 @@ class FeedbackCenterSemanticsTest {
         }
         assertEquals(plain + 37, dot.fetchSemanticsNode().boundsInRoot.top, 1f)
         mainClock.advanceTimeBy(30_000)
+        val target = dot.fetchSemanticsNode().boundsInRoot
         dot.performClick()
+        val card = onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Problem"))
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(target, dot.fetchSemanticsNode().boundsInRoot)
+        assertEquals(onRoot().fetchSemanticsNode().boundsInRoot.center.x, card.center.x, 1f)
+        assertEquals(target.center.x, card.right, 1f)
+        assertEquals(target.center.y, card.top, 1f)
         onNodeWithText("Connection lost").assertIsDisplayed()
         onNodeWithText("Undo").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         onNodeWithText("Close").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
